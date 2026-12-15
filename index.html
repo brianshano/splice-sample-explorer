@@ -1314,7 +1314,7 @@ async function openFolder(dir) {
   const run = ++openRun, out = []; let isSplice = false;
   lib.state = 'busy'; if (!S.length) apply();
   try {
-    try { await dir.getDirectoryHandle('sounds'); isSplice = true; } catch (e) { if (e.name !== 'NotFoundError') throw e; }
+    try { await dir.getDirectoryHandle('sounds'); isSplice = true; } catch (e) { if (e.name !== 'NotFoundError' && e.name !== 'TypeMismatchError') throw e; }
     await listFolder(dir, dir.name, out, run);
   } catch (e) {                      // moved, deleted, or on a drive that is not connected
     if (run !== openRun) return;
@@ -1323,7 +1323,7 @@ async function openFolder(dir) {
   }
   if (run !== openRun) return;
   if (!await openFiles(out)) { noAudio(dir.name, isSplice); return; }
-  lib.dir = dir; if (isSplice) io.src = dir;
+  lib.dir = dir; io.src = isSplice ? dir : null;      // never offer the previous library as the place to save
   idb('readwrite', st => st.put(dir, 'lib')).catch(() => {});
 }
 async function chooseFolder() {
@@ -1349,7 +1349,7 @@ async function libInit() {           // open last visit's folder, if the browser
 $('#open').onclick = chooseFolder;
 $('#openf').onchange = async e => {
   const items = [...e.target.files].map(file => ({ file, path: file.webkitRelativePath || file.name })); e.target.value = '';
-  openRun++; if (!await openFiles(items)) noAudio((items[0] ? items[0].path.split('/')[0] : '') || 'that folder', false);
+  openRun++; if (await openFiles(items)) io.src = null; else noAudio((items[0] ? items[0].path.split('/')[0] : '') || 'that folder', false);
 };
 
 /* ---------- export / import ---------- */
