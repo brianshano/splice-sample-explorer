@@ -29,9 +29,11 @@ Tempo, key, pack and instrument tags are read from file and folder names, for ex
 - **Swap** one layer for a random sample from the current filtered list, keeping the same kind where possible, with a Back button to undo.
 - **Find matches** for a sample or for the whole stack, or let **Surprise me** build a random stack that fits together. It follows the filters you have set, or a style you pick (hip hop, jazz, and so on).
 - **Transpose one-shots** by up to an octave, or hit **Fit key** to move one into the stack's key.
+- **Ask Claude for new sounds**: the stack has a button that copies a description of what is playing. Paste it into Claude Code with the Splice connector connected, and Claude searches Splice for sounds that fit and builds a Splice stack for you to audition.
 - **Explore a pack**: click a pack name to see everything you have from it, or use the `#` menu to open the whole pack, or similar sounds, on splice.com.
 - **Organise** with favourites, your own labels, and named groups with a colour and notes. Save a stack as a group, play a group as a stack, or copy a group's file paths.
 - **Drag** rows onto the stack, or onto a group to add them to it.
+- **Mixdown a group to MP3**: one click renders a group as a looping MP3 of about 30 to 90 seconds, tempo-matched without changing pitch, to send to a collaborator. Needs Chrome or Edge.
 - **Export a group to a folder**, for example inside your Ableton User Library, so the samples show up in your DAW's browser as one set. Needs Chrome or Edge.
 - **Themes**: six colour themes, in the Theme menu in the header.
 
@@ -63,9 +65,19 @@ python3 build.py ~/Splice
 
 That copy opens instantly with no folder prompt. On macOS it also uses the Splice desktop app's own local database (opened read-only) for BPM, key, type and tags, which are richer than what file names give. Re-run it after downloading new samples. It needs Python 3 and nothing else.
 
+## Optional: turn groups into MP3s in bulk
+
+Each group has a **Mixdown MP3** button in the page. To render every group at once, `mixdown.py` does the same from the command line: it renders each saved group to an MP3 of about 45 seconds, mixed the way the page plays it (loops stretched to the group's tempo and repeated). Handy for sending ideas to a collaborator.
+
+```
+python3 mixdown.py --root ~/Splice --data sample-explorer-data.json --out mixdowns
+```
+
+`--data` is the file written by **Save to folder**, or one made with **Export**. Add group names to render only those, and `--seconds 60` for a longer mix. It needs Python 3 and [ffmpeg](https://ffmpeg.org).
+
 ## Good to know
 
-- Favourites, labels and groups are stored in the browser. Click **Save to folder…** (Chrome or Edge), or accept the prompt the first time you save a group, to also write every change to `sample-explorer-data.json`. Choose your Splice folder and the file goes in its `presets` folder; any other folder works too. The page reloads from that file if the browser's storage is ever cleared. **Export** and **Import** move the same data between machines.
+- Favourites, labels and groups are stored in the browser. The first time you save a group, the page asks whether to keep them in a folder or just in the browser. Choosing a folder (Chrome or Edge), or clicking **Save to folder…** later, also writes every change to `sample-explorer-data.json`. Choose your Splice folder and the file goes in its `presets` folder; any other folder works too. The page reloads from that file if the browser's storage is ever cleared. **Export** and **Import** move the same data between machines.
 - The Groups tab keeps a list of earlier saves you can restore.
 - Sync between layers is approximate (tens of milliseconds). It is meant for judging whether sounds fit, not as a replacement for a DAW.
 - Loops can change tempo without changing pitch, but only one-shots can be transposed.

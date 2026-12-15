@@ -208,6 +208,9 @@ function searchInput(page) {
   return i;
 }
 function doSearch() {
+  if (/^\s*([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[\s,]*)+$/i.test($('q').value)) {   // an Asset UUID typed into the search box
+    $('paste').value = $('q').value; $('q').value = ''; $('pastebox').open = true; usePaste(); return;
+  }
   if (!$('q').value.trim()) { status('Describe the sound you’re after first.', true); $('q').focus(); return; }
   run({ title: '“' + $('q').value.trim() + '”', tool: TOOLS.search, input: searchInput(1), page: 1, paged: true });
 }

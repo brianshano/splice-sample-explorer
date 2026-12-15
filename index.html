@@ -48,6 +48,9 @@ button.attn{background:var(--acc);border-color:var(--acc);color:var(--onacc);fon
 .grp.leaving{transition:opacity .22s ease-in,transform .22s ease-in,height .28s ease-in .06s,margin .28s ease-in .06s,padding .28s ease-in .06s,border-width .28s ease-in .06s;
   opacity:0;transform:translateX(26px) scale(.96);height:0!important;margin-top:0;padding-top:0;padding-bottom:0;border-width:0;overflow:hidden;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.grp.isnew,.grp.glow{animation:none}.grp.leaving{transition:none}}
+.savechoice{border:1px solid var(--acc);border-radius:var(--r);padding:10px;margin:10px 0;display:flex;flex-direction:column;gap:9px;background:var(--panel2)}
+.savechoice .opt{display:grid;grid-template-columns:104px 1fr;gap:9px;align-items:start;font-size:12px;color:var(--mute);line-height:1.4}
+.savechoice .opt button{white-space:nowrap}
 .okbtn{border-color:var(--acc2);color:var(--acc2)}.warnbtn{background:var(--bad);border-color:var(--bad);color:var(--bg);font-weight:600}
 .gi{display:flex;align-items:center;gap:4px;font-size:12px;padding:1px 0}
 .gi span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -136,6 +139,11 @@ label.ck{display:flex;gap:6px;align-items:center;color:var(--mute);margin-top:5p
 .sacts button.savegrp{border-color:var(--acc2);color:var(--acc2)}
 .sacts button.savegrp:hover{background:var(--acc2);color:var(--onacc2)}
 .sacts button.clr:hover{border-color:var(--bad);color:var(--bad)}
+.askbox{display:flex;flex-direction:column;gap:5px;margin:4px 0 6px}
+.askbox input{font-size:12.5px}
+.askc.done{border-style:solid;border-color:var(--acc2);color:var(--acc2)}
+.askc{width:100%;margin:0;padding:7px 4px;font-weight:600;font-size:12.5px;background:none;border:1px dashed var(--line2);color:var(--mute)}
+.askc:hover{color:var(--text);border-style:solid}
 .ly .top .lb{background:var(--bg);border:1px solid var(--line2);border-radius:var(--r);padding:2px 8px;font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;flex:none}
 .ly .top .lb:hover{border-color:var(--text)}
 .ly .top .lb.swap{border-color:var(--acc);color:var(--acc)}
@@ -397,11 +405,17 @@ async function presetsDir(h) {      // given the Splice folder, save inside its 
   try { return await h.getDirectoryHandle('presets'); } catch (e) { return h; }
 }
 const ASKED_KEY = 'spliceExplorer.askedSaveFolder';
-function offerSaveFolder() {        // first group saved: offer to keep groups in a file, once
-  if (fs.state !== 'off' || !window.showDirectoryPicker) return;
-  try { if (localStorage.getItem(ASKED_KEY)) return; localStorage.setItem(ASKED_KEY, '1'); } catch (e) { return; }
-  toast('Choose your Splice folder: groups will be saved in its “presets” folder');
-  fileConnect(false);
+let askSave = false;
+function offerSaveFolder() {        // first group saved: ask once where groups should be kept
+  if (fs.state !== 'off') return;
+  try { if (localStorage.getItem(ASKED_KEY)) return; } catch (e) { return; }
+  askSave = true; drawGroups();
+}
+function chooseSave(folder) {
+  askSave = false;
+  try { localStorage.setItem(ASKED_KEY, folder ? 'folder' : 'browser'); } catch (e) {}
+  drawGroups();
+  if (folder) fileConnect(false); else toast('Groups are kept in this browser. You can switch with “Save to folder…” any time.');
 }
 async function fileConnect(change) {
   try {
@@ -605,7 +619,7 @@ function preview(s, frac) {
 })();
 
 /* ---------- stack (multi-play) ---------- */
-const stack = { layers: [], bpm: 90, vol: .85, playing: false, t0: 0, temp: null, timer: 0, style: '' };
+const stack = { layers: [], bpm: 90, vol: .85, playing: false, t0: 0, temp: null, timer: 0, style: '', wish: '' };
 const now = () => performance.now() / 1000;
 function effBpm(L) { let b = L.s.b; if (!b) return 0; while (b < stack.bpm / 1.42) b *= 2; while (b > stack.bpm * 1.42) b /= 2; return b; }
 function rate(L) { const b = effBpm(L); return b && L.sync ? stack.bpm / b : 1; }
@@ -779,6 +793,12 @@ function restoreStack(raw) {
   } catch (e) {}
   stackReady = true; drawStack();
 }
+function claudeBrief() {              // a ready-made request to paste into Claude, which can search Splice
+  const lines = stack.layers.map(L => { const s = L.s, k = effKey(L); return '- ' + s.p.split('/').pop() + ' | ' + (s.b ? s.b + ' bpm' : s.t) + ' | ' + keyLong(k) + (s.g.length ? ' | ' + s.g.slice(0, 5).join(', ') : '') + (s.pk ? ' | pack: ' + s.pk : ''); });
+  return 'Use my Splice connector to find sounds I do not own yet that fit the stack below. Aim for what the stack is missing, in a matching tempo and key. '
+    + 'Then put your best picks (up to 8) into a new Splice stack so I can audition them, and give me the link in the form https://splice.com/sounds/your-stacks/<stack id>. Do not download anything or spend credits.\n\n'
+    + 'Stack tempo: ' + stack.bpm + ' bpm\nLayers:\n' + lines.join('\n') + '\n\nWhat I am after: ' + ((stack.wish || '').trim() || 'your choice');
+}
 function drawStack() {
   saveStack();
   if (!$('#pane-groups').contains(document.activeElement)) drawGroups();
@@ -803,6 +823,12 @@ function drawStack() {
     h('button', { class: 'find', onclick: stackMatches, title: 'Filter the list to samples that fit this tempo and key' }, '≈ Find matches'),
     h('button', { class: 'savegrp', title: 'Save these layers as a named group', onclick: saveStackAsGroup }, '＋ Save as group'),
     h('button', { class: 'clr', title: 'Remove every layer from the stack', onclick: clearStack }, '✕ Clear')));
+  const ASK = '✦ Ask Claude for new sounds that fit';
+  p.append(h('div', { class: 'askbox' },
+    h('input', { type: 'text', id: 'wish', value: stack.wish || '', placeholder: 'What are you after? e.g. a dusty bassline (optional)', 'aria-label': 'What you want Claude to look for',
+      oninput: e => { stack.wish = e.target.value; }, onkeydown: e => { if (e.key === 'Enter') e.target.nextSibling.click(); } }),
+    h('button', { class: 'askc', title: 'Copies a request describing this stack and what you are after. Paste it into Claude Code (with the Splice connector) and Claude will search Splice and build a stack of new sounds for you to audition there.',
+      onclick: e => { const b = e.currentTarget; copy(claudeBrief(), '', () => { b.textContent = '✓ Copied. Now paste it into Claude Code'; b.classList.add('done'); clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = ASK; b.classList.remove('done'); }, 3000); }); } }, ASK)));
   for (const L of stack.layers) {
     const s = L.s, eb = effBpm(L), r = rate(L);
     const ek = effKey(L), keyTxt = ek === s ? keyLong(s) : keyLong(s) + ' → ' + keyName(ek) + ' (' + (L.semi > 0 ? '+' : '') + L.semi + ' st)';
@@ -828,8 +854,8 @@ function drawStack() {
 }
 
 /* ---------- groups ---------- */
-function copy(text, msg) {
-  const done = () => toast(msg);
+function copy(text, msg, onDone) {
+  const done = () => { if (onDone) onDone(); else toast(msg); };
   const fallback = () => { const t = h('textarea', { style: 'position:fixed;opacity:0' }); t.value = text; document.body.append(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Copy failed'); } t.remove(); };
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
 }
@@ -876,12 +902,129 @@ async function exportGroup(g) {
     if (embedded) terminalExport(g, items); else toast('Export failed: ' + (e && e.message || e));
   }
 }
+/* ---------- render a group to an MP3 (in the browser) ---------- */
+const MIX = { sr: 44100, seconds: 45, busy: false };
+function loadLame() {                 // the MP3 encoder is fetched the first time it is needed
+  if (window.lamejs) return Promise.resolve(true);
+  return new Promise(res => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js';
+    s.onload = () => res(!!window.lamejs); s.onerror = () => res(false); document.head.append(s); });
+}
+async function sourceReady(items) {   // can the page read the audio files themselves?
+  if (items[0].file) return true;
+  if (!window.showDirectoryPicker) { toast('Mixdown needs Chrome or Edge, to read the sample files.'); return false; }
+  if (io.src) { try { await fileFor(items[0]); return true; } catch (e) { io.src = null; } }
+  toast('Choose the folder this page is in, so the samples can be read');
+  io.src = await window.showDirectoryPicker({ id: 'sx-src', mode: 'read' });
+  try { await fileFor(items[0]); return true; } catch (e) { io.src = null; toast('Those samples are not in that folder. Choose the folder this page is in.'); return false; }
+}
+function stretch(chans, rate) {       // change a loop's length by 1/rate without changing its pitch (WSOLA, wrapping so it still loops)
+  const n = chans[0].length, outN = Math.max(1, Math.round(n / rate)), W = 2048, Hs = 512, S = 400, pad = W + S + Hs + 8;
+  const ext = chans.map(c => { const e = new Float32Array(n + pad); e.set(c); for (let i = 0; i < pad; i++) e[n + i] = c[i % n]; return e; });
+  const mono = new Float32Array(n + pad); for (const e of ext) for (let i = 0; i < mono.length; i++) mono[i] += e[i] / ext.length;
+  const win = new Float32Array(W); for (let i = 0; i < W; i++) win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / W);
+  const out = chans.map(() => new Float32Array(outN)), norm = new Float32Array(outN);
+  let prev = 0;
+  for (let o = 0, k = 0; o < outN; o += Hs, k++) {
+    let a = Math.round(o * rate) % n;
+    if (k) {                          // nudge the grain to where it lines up best with what was just written
+      const ref = (prev + Hs) % n; let best = 0, bestV = -Infinity;
+      for (let d = -S; d <= S; d += 2) {
+        const p = a + d; if (p < 0 || p > n) continue;
+        let c = 0, e = 1e-9; for (let i = 0; i < W; i += 4) { const x = mono[p + i]; c += x * mono[ref + i]; e += x * x; }
+        const v = c / Math.sqrt(e); if (v > bestV) { bestV = v; best = d; }
+      }
+      a = (a + best + n) % n;
+    }
+    for (let c = 0; c < out.length; c++) { const src = ext[c], dst = out[c]; for (let i = 0; i < W; i++) dst[(o + i) % outN] += src[a + i] * win[i]; }
+    for (let i = 0; i < W; i++) norm[(o + i) % outN] += win[i];
+    prev = a;
+  }
+  for (const dst of out) for (let i = 0; i < outN; i++) if (norm[i] > 1e-3) dst[i] /= norm[i];
+  return out;
+}
+function saveBlob(blob, name) { const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+function wavBlob(L, R, sr) {
+  const n = L.length, b = new DataView(new ArrayBuffer(44 + n * 4)), w = (o, s) => { for (let i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); b.setUint32(4, 36 + n * 4, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 2, true);
+  b.setUint32(24, sr, true); b.setUint32(28, sr * 4, true); b.setUint16(32, 4, true); b.setUint16(34, 16, true); w(36, 'data'); b.setUint32(40, n * 4, true);
+  for (let i = 0; i < n; i++) { b.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true); b.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true); }
+  return new Blob([b], { type: 'audio/wav' });
+}
+async function mixdownGroup(g, btn) {
+  if (MIX.busy) return;
+  const items = g.items.map(p => byPath.get(p)).filter(Boolean);
+  if (!items.length) { toast('This group is empty'); return; }
+  const label = btn.textContent, say = t => { btn.textContent = t; };
+  MIX.busy = true;
+  try {
+    if (!await sourceReady(items)) return;
+    say('Reading…');
+    const sr = MIX.sr, ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: sr });
+    const tempo = g.bpm || (items.find(s => s.t === 'loop' && s.b) || {}).b || 90, bar = 240 / tempo;
+    const total = Math.max(1, Math.ceil(MIX.seconds / (4 * bar))) * 4 * bar, N = Math.round(total * sr);
+    const L = new Float32Array(N), R = new Float32Array(N), gain = 1 / Math.sqrt(items.length);
+    for (let li = 0; li < items.length; li++) {
+      const s = items[li]; say('Mixing ' + (li + 1) + ' of ' + items.length + '…'); await new Promise(r => setTimeout(r, 20));
+      const buf = await ac.decodeAudioData(await (await fileFor(s)).arrayBuffer());
+      const get = c => buf.getChannelData(Math.min(c, buf.numberOfChannels - 1));
+      let cyc, len;                    // one repeat of this layer, and its exact length in samples
+      if (s.t === 'loop' && s.b) {
+        const bars = Math.max(1, Math.round(buf.duration * s.b / 240)), n = Math.round(bars * 240 / s.b * sr);
+        let b = s.b; while (b < tempo / 1.42) b *= 2; while (b > tempo * 1.42) b /= 2;
+        const rate = tempo / b, cut = [0, 1].map(c => { const x = new Float32Array(n); x.set(get(c).subarray(0, Math.min(n, buf.length))); return x; });
+        cyc = Math.abs(rate - 1) > 0.0005 ? stretch(cut, rate) : cut; len = n / rate;
+      } else if (s.t === 'loop') { cyc = [get(0), get(1)]; len = buf.length; }
+      else { len = bar * sr; cyc = [0, 1].map(c => { const x = new Float32Array(Math.round(len)); x.set(get(c).subarray(0, Math.min(x.length, buf.length))); return x; }); }
+      for (let k = 0; ; k++) {
+        const at = Math.round(k * len); if (at >= N) break;
+        const m = Math.min(cyc[0].length, N - at, Math.round((k + 1) * len) - at);
+        for (let i = 0; i < m; i++) { L[at + i] += cyc[0][i] * gain; R[at + i] += cyc[1][i] * gain; }
+      }
+    }
+    ac.close();
+    let peak = 1e-6; for (let i = 0; i < N; i++) { const a = Math.max(Math.abs(L[i]), Math.abs(R[i])); if (a > peak) peak = a; }
+    const k = 0.94 / peak, fo = Math.round(2.5 * sr), fi = Math.round(.02 * sr);
+    for (let i = 0; i < N; i++) { const f = k * Math.min(1, i / fi, (N - i) / fo); L[i] *= f; R[i] *= f; }
+    const name = safe(g.name) + ' - ' + tempo + ' bpm';
+    if (await loadLame()) {
+      const enc = new lamejs.Mp3Encoder(2, sr, 192), parts = [], B = 1152 * 40, li = new Int16Array(B), ri = new Int16Array(B);
+      for (let p = 0; p < N; p += B) {
+        const m = Math.min(B, N - p);
+        for (let i = 0; i < m; i++) { li[i] = L[p + i] * 32767; ri[i] = R[p + i] * 32767; }
+        const d = enc.encodeBuffer(li.subarray(0, m), ri.subarray(0, m)); if (d.length) parts.push(new Uint8Array(d));
+        say('Encoding ' + Math.round(p / N * 100) + '%'); await new Promise(r => setTimeout(r, 0));
+      }
+      const end = enc.flush(); if (end.length) parts.push(new Uint8Array(end));
+      saveBlob(new Blob(parts, { type: 'audio/mpeg' }), name + '.mp3');
+      toast('Saved ' + name + '.mp3 (' + Math.round(total) + ' seconds) to your downloads');
+    } else {
+      saveBlob(wavBlob(L, R, sr), name + '.wav');
+      toast('Could not load the MP3 encoder (offline?), so this was saved as a WAV');
+    }
+  } catch (e) { if (!e || e.name !== 'AbortError') toast('Mixdown failed: ' + (e && e.message || e)); }
+  finally { MIX.busy = false; btn.textContent = label; }
+}
 function drawGroups() {
   $('#ngroups').textContent = U.groups.length ? '(' + U.groups.length + ')' : '';
   const p = $('#pane-groups'); p.textContent = '';
   p.append(h('div', { class: 'rowf', style: 'flex-wrap:wrap' },
     stack.layers.length ? h('button', { class: 'primary', title: 'Save the samples currently in the stack as a new group', onclick: saveStackAsGroup }, 'Save stack as group (' + stack.layers.length + ')') : null,
     h('button', { class: stack.layers.length ? '' : 'primary', title: 'Create a group with nothing in it yet', onclick: () => { newGroup(); drawGroups(); fillSelects(); offerSaveFolder(); } }, 'New empty group')));
+  if (U.groups.length) p.append(h('div', { class: 'rowf', style: 'margin-top:8px' }, h('span', { class: 'dim', style: 'white-space:nowrap' }, 'Mixdown length'),
+    h('select', { title: 'How long a Mixdown MP3 should be, rounded up to whole 4-bar phrases', onchange: e => { MIX.seconds = +e.target.value; } },
+      [30, 45, 60, 90].map(v => h('option', { value: v, selected: MIX.seconds === v }, 'about ' + v + ' seconds')))));
+  if (askSave) {
+    const can = !!window.showDirectoryPicker;
+    p.append(h('div', { class: 'savechoice' },
+      h('strong', null, 'Where should your groups be kept?'),
+      h('div', { class: 'opt' },
+        h('button', { class: 'primary', disabled: can ? null : '', onclick: () => chooseSave(true) }, 'In a folder'),
+        h('span', null, can ? 'Written to a file on your disk as you go. Survives clearing the browser and works across browsers. Pick your Splice folder and it goes in its “presets” folder.'
+          : 'Not available in this browser. Chrome and Edge can save to a folder.')),
+      h('div', { class: 'opt' },
+        h('button', { onclick: () => chooseSave(false) }, 'In this browser'),
+        h('span', null, 'Nothing to set up. Kept only in this browser on this computer, and lost if its site data is cleared. Export makes a backup.'))));
+  }
   if (io.dest) p.append(h('div', { class: 'note' }, 'Exporting to “' + io.dest.name + '”. ', h('button', { class: 'ghost', onclick: () => { io.dest = null; drawGroups(); } }, 'Change folder')));
   else if (U.groups.length && !S.some(s => s.file) && window.showDirectoryPicker && !io.src) p.append(h('div', { class: 'note' }, 'Export to folder asks once for the folder this page is in (to read the samples), then for the destination, such as your Ableton User Library.'));
   if (!U.groups.length) p.append(h('div', { class: 'note' }, 'Drag rows onto a group, use the # button on any row, or save a stack as a group. Groups, labels and favourites are stored in this browser; use Export to back them up or move them.'));
@@ -904,6 +1047,7 @@ function drawGroups() {
       h('div', { class: 'btns' },
         h('button', { class: F.group === g.id ? 'on' : '', onclick: () => { F.group = F.group === g.id ? '' : g.id; syncUI(); apply(); drawGroups(); } }, 'Show'),
         h('button', { onclick: () => { clearStack(); if (g.bpm) stack.bpm = g.bpm; items.forEach(s => addLayer(s, true)); showTab('stack'); playStack(); } }, 'Play as stack'),
+        h('button', { title: 'Render this group as a looping MP3 you can send to someone. It is saved to your downloads.', onclick: e => mixdownGroup(g, e.currentTarget) }, 'Mixdown MP3'),
         h('button', { title: 'Copy this group’s samples into a folder named after it, for example inside your Ableton User Library', onclick: () => exportGroup(g) }, 'Export to folder'),
         h('button', { onclick: () => copy(items.map(absPath).join('\n'), items.length + ' file paths copied') }, 'Copy paths'),
         h('button', { onclick: e => { const b = e.currentTarget; if (b.dataset.sure) {
