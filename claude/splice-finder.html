@@ -57,6 +57,11 @@ form{background:var(--panel);border:1px solid var(--line);border-radius:12px;pad
 .acts a{display:inline-block;background:var(--acc);color:var(--onacc);border-radius:7px;padding:7px 12px;font-weight:600;text-decoration:none;white-space:nowrap}
 .acts a:hover{filter:brightness(1.06)}
 .acts button{font-size:13px;padding:7px 10px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+details[open]{display:flex;flex-direction:column;gap:10px}
+summary{cursor:pointer;font-weight:600}
+textarea{font:13px/1.5 var(--mono);color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px 10px;width:100%;resize:vertical}
+details button{align-self:flex-start}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;font:13px/1.5 var(--mono);margin:0}
 @media (max-width:560px){.r{grid-template-columns:1fr}.acts{justify-content:flex-start}}
 </style>
@@ -83,6 +88,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border:1
     <div class="examples" id="examples">Try:</div>
     <p class="note"><b>Listening happens on Splice.</b> This page can't play Splice's audio, so each result has a “Listen on Splice” link that opens the sound in a new tab. Searching is free; nothing here downloads a sound or spends credits.</p>
   </form>
+
+  <details id="pastebox">
+    <summary>Start from sounds you already have</summary>
+    <p class="note">Paste the results of a Splice search from a Claude chat or Claude Code, or just one or more Asset UUIDs. You can then use Similar and Pick on them here.</p>
+    <textarea id="paste" rows="5" placeholder="Paste search results or Asset UUIDs here" aria-label="Search results or Asset UUIDs"></textarea>
+    <button id="usepaste" type="button">Show these sounds</button>
+  </details>
 
   <div id="tray" hidden>
     <strong id="traycount"></strong>
@@ -144,6 +156,7 @@ function explain(err) {
   if (c === 'server_not_connected' || c === 'server_not_found') return 'Claude couldn’t reach a connector named Splice for this page (' + c + '). Check it is connected under Settings › Connectors, then reload this page and allow it when asked.' + (err.message ? ' Detail: ' + err.message : '');
   if (c === 'needs_reauth') return 'Your Splice connection has expired. Reconnect Splice under Settings › Connectors in Claude, then try again.';
   if (c === 'not_granted' || c === 'consent_required' || c === 'approval_required') return 'This page wasn’t given permission to use your Splice connector. Reload the page and allow it when asked.';
+  if (c === 'blocked_by_policy' || c === 'not_in_manifest') return 'Your Splice connection doesn’t offer that kind of search to pages in Claude. Searching by description may be unavailable here; Similar and “find sounds that fit” may still work. Open “Start from sounds you already have” below and paste results or an Asset UUID.';
   if (c === 'rate_limited') return 'Too many searches in a short time. Wait a moment and try again.';
   if (c === 'cancelled') return 'Search cancelled.';
   if (c === 'no_claude') return 'Searching only works when this page is open in Claude, where it can reach your Splice connector.';
@@ -205,6 +218,17 @@ function doFits() {
   run({ title: (q ? q + ' that fits' : 'Sounds that fit') + ' with ' + picks.size + ' pick' + (picks.size > 1 ? 's' : ''), tool: TOOLS.fits, input });
 }
 
+function usePaste() {
+  const t = $('paste').value.trim();
+  if (!t) { status('Paste some search results or an Asset UUID first.', true); return; }
+  let results = parse(t).results;
+  if (!results.length) results = [...new Set(t.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi) || [])].map((id, i) => ({ n: String(i + 1), name: 'Sound ' + id.slice(0, 8), id: id.toLowerCase(), fields: [] }));
+  if (!results.length) { status('No sounds found in that text. It needs search results or Asset UUIDs.', true); return; }
+  if (view) trail.push(view);
+  view = { title: 'Pasted sounds', results, more: false, total: '' };
+  draw();
+}
+
 /* ---------- drawing ---------- */
 function status(msg, bad) { const s = $('status'); s.textContent = msg || ''; s.className = bad ? 'err' : ''; }
 function drawTray() {
@@ -246,6 +270,7 @@ function draw() {
 for (const ex of EXAMPLES) $('examples').append(h('button', { type: 'button', class: 'chip', onclick: () => { $('q').value = ex; doSearch(); } }, ex));
 $('f').addEventListener('submit', e => { e.preventDefault(); doSearch(); });
 $('fit').addEventListener('click', doFits);
+$('usepaste').addEventListener('click', usePaste);
 $('clearpicks').addEventListener('click', () => { picks.clear(); draw(); });
 $('back').addEventListener('click', () => { if (trail.length) { view = trail.pop(); draw(); } });
 $('more').addEventListener('click', () => { if (view && view.paged) run({ ...view, input: { ...view.input, page: view.page + 1 }, page: view.page + 1 }, true); });

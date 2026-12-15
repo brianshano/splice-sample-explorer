@@ -1,10 +1,12 @@
 # Splice Finder
 
-A small page that searches the Splice catalogue from inside Claude, using your own Splice connector. Describe a sound, filter by type, BPM and key, then:
+An experimental page that explores the Splice catalogue from inside Claude, using your own Splice connector. Starting from sounds you already have results for, you can:
 
 - open any result on Splice to listen to it,
 - find sounds **similar** to one you like,
 - **pick** a few results and find sounds that **fit with them** in key (Splice says how many semitones to shift each one).
+
+**Known limit: searching by description may be blocked.** The page has a search box, but for the maker's account Splice's connector refused description search from a page ("tool is not available to you on this connector"), even though the same search works when Claude Code runs it. If that happens for you, ask Claude Code to search Splice, then paste its results into the page's "Start from sounds you already have" box and carry on from there.
 
 It only searches. It never downloads a sound or spends credits.
 
