@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{
-  --bg:#121317;--panel:#1a1c22;--panel2:#22252d;--line:#2d313b;--text:#e9e6df;--mute:#8d909c;
-  --acc:#f2a93b;--acc2:#4fd1b5;--bad:#ef6f6c;--r:6px;
+  --bg:#1e2019;--panel:#2a2d27;--panel2:#393e41;--line:#474c4d;--line2:#5f6667;--text:#d3d0cb;--mute:#9a9c93;--dim:#6f736c;
+  --acc:#e2c044;--onacc:#1e2019;--acc2:#7fb0b5;--onacc2:#10201f;--bad:#e07a6a;--hover:#252820;--cur:#33372f;--rowline:#282b24;--wave:#6c7570;--r:6px;
   font:13px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;
 }
 *{box-sizing:border-box}
@@ -15,11 +15,11 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--text);display:grid;grid-template-rows:auto 1fr;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:4px 9px;cursor:pointer}
-button:hover{border-color:#4a4f5c}
-button.on{background:var(--acc);border-color:var(--acc);color:#1b1405;font-weight:600}
+button:hover{border-color:var(--line2)}
+button.on{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
 button.ghost{background:none;border-color:transparent;padding:3px 6px;color:var(--mute)}
 button.ghost:hover{color:var(--text);background:var(--panel2)}
-button.primary{background:var(--acc);border-color:var(--acc);color:#1b1405;font-weight:600}
+button.primary{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
 input[type=text],input[type=number],input[type=search],select,textarea{
   background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:5px 7px;min-width:0;width:100%}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:0}
@@ -30,6 +30,14 @@ header{display:flex;gap:12px;align-items:center;padding:8px 14px;border-bottom:1
 header h1{font-size:14px;margin:0;letter-spacing:.02em;white-space:nowrap}
 header h1 span{color:var(--acc)}
 header .sp{flex:1}
+.okbtn{border-color:var(--acc2);color:var(--acc2)}.warnbtn{background:var(--bad);border-color:var(--bad);color:var(--bg);font-weight:600}
+.gi{display:flex;align-items:center;gap:4px;font-size:12px;padding:1px 0}
+.gi span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gi button{padding:0 5px;font-size:11px}.gi.gone span{color:var(--dim);font-style:italic}
+.gitems{margin:6px 0;border-top:1px solid var(--line);padding-top:5px}
+#themes{display:flex;gap:6px;align-items:center}
+#themes button{width:20px;height:20px;border-radius:50%;padding:0;border:2px solid var(--line2);flex:none}
+#themes button.sel{border-color:var(--text);box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--text)}
 header #q{max-width:420px}
 header small{color:var(--mute);white-space:nowrap}
 main{display:grid;grid-template-columns:248px minmax(0,1fr) 350px;min-height:0}
@@ -47,7 +55,7 @@ label.ck{display:flex;gap:6px;align-items:center;color:var(--mute);margin-top:5p
 .chips{display:flex;flex-wrap:wrap;gap:4px}
 .chip{background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:1px 8px;font-size:11.5px;cursor:pointer;white-space:nowrap}
 .chip i{font-style:normal;color:var(--mute);margin-left:4px}
-.chip.on{background:var(--acc);border-color:var(--acc);color:#1b1405}.chip.on i{color:#5a3d08}
+.chip.on{background:var(--acc);border-color:var(--acc);color:var(--onacc)}.chip.on i{color:var(--onacc)}
 .chip.lab{border-color:var(--acc2);color:var(--acc2);cursor:default}
 /* list */
 #mid{display:flex;flex-direction:column;min-height:0;overflow:hidden}
@@ -55,19 +63,19 @@ label.ck{display:flex;gap:6px;align-items:center;color:var(--mute);margin-top:5p
 #bar select{width:auto}
 #list{overflow:auto;flex:1}
 .r{display:grid;grid-template-columns:30px 118px minmax(0,1fr) 44px 58px 46px auto;gap:8px;align-items:center;
-  padding:5px 12px;border-bottom:1px solid #1d2027;cursor:default}
-.r:hover{background:#181a20}
-.r.cur{background:#1f222a;box-shadow:inset 2px 0 0 var(--acc)}
+  padding:5px 12px;border-bottom:1px solid var(--rowline);cursor:default}
+.r:hover{background:var(--hover)}
+.r.cur{background:var(--cur);box-shadow:inset 2px 0 0 var(--acc)}
 .r.playing .pb{color:var(--acc2);border-color:var(--acc2)}
 .pb{width:26px;height:26px;padding:0;border-radius:50%;font-size:10px}
 .wf{position:relative;height:28px;cursor:pointer}
 .wf canvas{width:100%;height:100%;display:block}
-.wf .ph{position:absolute;inset:0 auto 0 0;width:0;background:rgba(79,209,181,.22);border-right:1px solid var(--acc2);pointer-events:none}
+.wf .ph{position:absolute;inset:0 auto 0 0;width:0;background:color-mix(in srgb,var(--acc2) 24%,transparent);border-right:1px solid var(--acc2);pointer-events:none}
 .nm{min-width:0}
 .nm b{font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nm small{color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nm small .chip{padding:0 6px;font-size:10.5px;margin-right:3px}
-.key{font-weight:600}.key.none,.dim{color:#565a66}
+.key{font-weight:600}.key.none,.dim{color:var(--dim)}
 .acts{display:flex;gap:1px}
 .acts button{padding:2px 6px;font-size:14px;line-height:1.2}
 .fav.on{color:var(--acc);background:none;border-color:transparent}
@@ -91,17 +99,17 @@ label.ck{display:flex;gap:6px;align-items:center;color:var(--mute);margin-top:5p
 .ly .top{display:flex;gap:6px;align-items:center}
 .ly .top b{flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sacts{display:grid;grid-template-columns:1.25fr 1.25fr .8fr;gap:6px;margin:10px 0 4px}
-.sacts button{padding:8px 4px;font-weight:600;font-size:12.5px;white-space:nowrap;background:var(--bg);border:1px solid #5a6070}
+.sacts button{padding:8px 4px;font-weight:600;font-size:12.5px;white-space:nowrap;background:var(--bg);border:1px solid var(--line2)}
 .sacts button:hover{border-color:var(--text)}
-.sacts button.find{background:var(--acc);border-color:var(--acc);color:#1b1405}
+.sacts button.find{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
 .sacts button.find:hover{filter:brightness(1.1)}
 .sacts button.savegrp{border-color:var(--acc2);color:var(--acc2)}
-.sacts button.savegrp:hover{background:var(--acc2);color:#06251f}
+.sacts button.savegrp:hover{background:var(--acc2);color:var(--onacc2)}
 .sacts button.clr:hover{border-color:var(--bad);color:var(--bad)}
-.ly .top .lb{background:var(--bg);border:1px solid #4a4f5c;border-radius:var(--r);padding:2px 8px;font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;flex:none}
+.ly .top .lb{background:var(--bg);border:1px solid var(--line2);border-radius:var(--r);padding:2px 8px;font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;flex:none}
 .ly .top .lb:hover{border-color:var(--text)}
 .ly .top .lb.swap{border-color:var(--acc);color:var(--acc)}
-.ly .top .lb.swap:hover{background:var(--acc);color:#1b1405}
+.ly .top .lb.swap:hover{background:var(--acc);color:var(--onacc)}
 .ly .top .lb.rm:hover{border-color:var(--bad);color:var(--bad)}
 .ly .meta{color:var(--mute);font-size:11.5px;margin:2px 0 4px}
 .ly .ctl{display:flex;gap:6px;align-items:center}
@@ -117,12 +125,12 @@ label.ck{display:flex;gap:6px;align-items:center;color:var(--mute);margin-top:5p
 .grp .btns{display:flex;gap:4px;flex-wrap:wrap}
 .grp .btns button{font-size:12px;padding:2px 7px}
 aside.right.drop{box-shadow:inset 0 0 0 2px var(--acc)}
-.grp.drop{border-color:var(--acc);background:#2b2a22}
+.grp.drop{border-color:var(--acc);background:var(--cur)}
 .sw{width:14px;height:14px;border-radius:50%;border:0;padding:0;flex:none}
-#pop{position:fixed;z-index:20;background:var(--panel);border:1px solid #4a4f5c;border-radius:8px;padding:10px;width:250px;
+#pop{position:fixed;z-index:20;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:10px;width:250px;
   box-shadow:0 10px 30px rgba(0,0,0,.5);display:none;max-height:70vh;overflow:auto}
 #pop h2{margin-top:8px}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--text);color:#111;padding:7px 14px;border-radius:99px;
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:7px 14px;border-radius:99px;
   font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
 #toast.show{opacity:1}
 kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px}
@@ -136,8 +144,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
   <small id="count"></small>
   <span class="sp"></span>
   <small id="built"></small>
+  <div id="themes" role="group" aria-label="Colour theme"></div>
   <button id="open" title="Scan a Splice-style folder on this computer. Nothing is uploaded; the files stay on your disk.">Open folder…</button>
   <input id="openf" type="file" webkitdirectory multiple hidden>
+  <button id="savefile" hidden>Save to folder…</button>
   <button id="exp" title="Save favourites, labels and groups to a JSON file">Export</button>
   <button id="imp" title="Merge favourites, labels and groups from an exported JSON file">Import</button>
   <input id="impf" type="file" accept=".json,application/json" hidden>
@@ -247,11 +257,122 @@ function compatible(a, b) {
 }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('show'), 1700); }
 
+/* ---------- colour themes ---------- */
+const THEMES = {
+  studio: { name: 'Studio', v: { bg: '#121317', panel: '#1a1c22', panel2: '#22252d', line: '#2d313b', line2: '#4a4f5c', text: '#e9e6df', mute: '#8d909c', dim: '#565a66',
+    acc: '#f2a93b', onacc: '#1b1405', acc2: '#4fd1b5', onacc2: '#06251f', bad: '#ef6f6c', hover: '#181a20', cur: '#1f222a', rowline: '#1d2027', wave: '#5d6270' } },
+  navy: { name: 'Midnight navy', v: { bg: '#0d1b2a', panel: '#1b263b', panel2: '#243450', line: '#2f4260', line2: '#415a77', text: '#e0e1dd', mute: '#8fa3bc', dim: '#6a84a3',
+    acc: '#a9bdd6', onacc: '#0d1b2a', acc2: '#e0e1dd', onacc2: '#0d1b2a', bad: '#e8837f', hover: '#12243a', cur: '#1f3350', rowline: '#16263c', wave: '#5b7696' } },
+  olive: { name: 'Olive gold', v: { bg: '#1e2019', panel: '#2a2d27', panel2: '#393e41', line: '#474c4d', line2: '#5f6667', text: '#d3d0cb', mute: '#9a9c93', dim: '#6f736c',
+    acc: '#e2c044', onacc: '#1e2019', acc2: '#7fb0b5', onacc2: '#10201f', bad: '#e07a6a', hover: '#252820', cur: '#33372f', rowline: '#282b24', wave: '#6c7570' } },
+  magenta: { name: 'Magenta', v: { bg: '#2e294e', panel: '#383260', panel2: '#443c72', line: '#534a85', line2: '#6d63a3', text: '#eadeda', mute: '#b0a5c4', dim: '#8379a8',
+    acc: '#ffd400', onacc: '#2e294e', acc2: '#ff5fa2', onacc2: '#2e0420', bad: '#ff8a80', hover: '#332d57', cur: '#5a1a5e', rowline: '#363058', wave: '#7c70b0' } },
+  dusk: { name: 'Dusk', v: { bg: '#2d2d2a', panel: '#363633', panel2: '#41413d', line: '#52524c', line2: '#6e6e66', text: '#ecece0', mute: '#acad94', dim: '#7d7e6c',
+    acc: '#da667b', onacc: '#2a0d14', acc2: '#8f9be6', onacc2: '#10122e', bad: '#f08a6a', hover: '#32322f', cur: '#3f3f3a', rowline: '#383834', wave: '#77786a' } },
+  sunset: { name: 'Sunset', v: { bg: '#2e294e', panel: '#3a2f58', panel2: '#4a3564', line: '#5e4474', line2: '#8a5a86', text: '#fbf3e4', mute: '#c2a9bf', dim: '#927b99',
+    acc: '#ffb85f', onacc: '#2e294e', acc2: '#f9f871', onacc2: '#2e294e', bad: '#ea7f68', hover: '#342d55', cur: '#4d3566', rowline: '#382f57', wave: '#b75770' } },
+};
+const THEME_KEY = 'spliceExplorer.theme', DEFAULT_THEME = 'olive';
+let WAVE = THEMES[DEFAULT_THEME].v.wave;
+function setTheme(id) {
+  if (!THEMES[id]) id = DEFAULT_THEME;
+  const v = THEMES[id].v;
+  for (const k in v) document.documentElement.style.setProperty('--' + k, v[k]);
+  WAVE = v.wave;
+  try { localStorage.setItem(THEME_KEY, id); } catch (e) {}
+  $$('#themes button').forEach(b => b.classList.toggle('sel', b.dataset.id === id));
+  $$('#list .r').forEach(r => { const s = byPath.get(r.dataset.p); if (s) drawWave($('canvas', r), s); });
+}
+
 /* ---------- saved data (favourites, labels, groups) ---------- */
-const STORE = 'spliceExplorer.v1';
-let U = { fav: {}, labels: {}, groups: [] };
+const STORE = 'spliceExplorer.v1', BACKUPS = 'spliceExplorer.backups', STACKKEY = 'spliceExplorer.stack', DATAFILE = 'sample-explorer-data.json';
+const blankU = () => ({ fav: {}, labels: {}, groups: [] });
+let U = blankU();
 try { Object.assign(U, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
-function save() { try { localStorage.setItem(STORE, JSON.stringify(U)); } catch (e) { toast('Could not save in this browser. Use Export.'); } }
+function snapshot() {            // keep earlier versions so nothing is lost for good
+  try {
+    const raw = localStorage.getItem(STORE); if (!raw) return;
+    const b = JSON.parse(localStorage.getItem(BACKUPS) || '[]');
+    if (b.length && b[b.length - 1].d === raw) return;
+    b.push({ t: Date.now(), d: raw }); while (b.length > 15) b.shift();
+    localStorage.setItem(BACKUPS, JSON.stringify(b));
+  } catch (e) {}
+}
+snapshot();
+function save() {
+  U.t = Date.now();
+  try { localStorage.setItem(STORE, JSON.stringify(U)); } catch (e) { toast('Could not save in this browser. Use Export or Save to folder.'); }
+  fileSave();
+}
+function mergeData(d, incomingWins) {
+  if (!d || typeof d !== 'object') return;
+  Object.assign(U.fav, d.fav || {});
+  for (const p in d.labels || {}) U.labels[p] = [...new Set([...(U.labels[p] || []), ...d.labels[p]])];
+  for (const g of d.groups || []) {
+    if (!g || !g.id || !Array.isArray(g.items)) continue;
+    const i = U.groups.findIndex(x => x.id === g.id);
+    if (i < 0) U.groups.push(g); else if (incomingWins) U.groups[i] = g;
+  }
+}
+// another tab of this page saved: take its data instead of overwriting it later with a stale copy
+addEventListener('storage', e => {
+  if (e.key !== STORE || !e.newValue) return;
+  try { U = Object.assign(blankU(), JSON.parse(e.newValue)); syncUI(); apply(); drawGroups(); } catch (_) {}
+});
+
+/* ---------- save to a file in a folder you choose ---------- */
+const fs = { dir: null, state: 'off', when: '' };     // off | need (click to reconnect) | on | unsupported
+let fileTimer = 0;
+function idb(mode, fn) {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('sampleExplorer', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onerror = () => rej(r.error);
+    r.onsuccess = () => { const tx = r.result.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); };
+  });
+}
+async function fileWrite() {
+  try {
+    const w = await (await fs.dir.getFileHandle(DATAFILE, { create: true })).createWritable();
+    await w.write(JSON.stringify(U, null, 1)); await w.close();
+    fs.when = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } catch (e) { fs.state = 'need'; toast('Could not write the save file. Click the save button to reconnect.'); }
+  drawSaveBtn();
+}
+function fileSave() { if (fs.state !== 'on') return; clearTimeout(fileTimer); fileTimer = setTimeout(fileWrite, 300); }
+async function fileLoad() {
+  try {
+    const d = JSON.parse(await (await (await fs.dir.getFileHandle(DATAFILE)).getFile()).text());
+    snapshot(); mergeData(d, (d.t || 0) > (U.t || 0));
+    try { localStorage.setItem(STORE, JSON.stringify(U)); } catch (e) {}
+    syncUI(); apply(); drawGroups();
+  } catch (e) {}                 // no file there yet
+  await fileWrite();
+}
+async function fileConnect(change) {
+  try {
+    if (fs.state === 'need' && fs.dir && !change) { if (await fs.dir.requestPermission({ mode: 'readwrite' }) !== 'granted') return; }
+    else { fs.dir = await window.showDirectoryPicker({ id: 'sx-data', mode: 'readwrite', startIn: 'documents' }); await idb('readwrite', s => s.put(fs.dir, 'dir')); }
+    fs.state = 'on'; await fileLoad();
+    if (fs.state === 'on') toast('Groups, labels and favourites now save to ' + fs.dir.name + ' / ' + DATAFILE);
+  } catch (e) { if (!e || e.name !== 'AbortError') toast('Could not use that folder'); }
+  drawSaveBtn();
+}
+async function fileInit() {
+  if (!window.showDirectoryPicker || !window.indexedDB) { fs.state = 'unsupported'; drawSaveBtn(); return; }
+  try {
+    const d = await idb('readonly', s => s.get('dir'));
+    if (d) { fs.dir = d; fs.state = (await d.queryPermission({ mode: 'readwrite' })) === 'granted' ? 'on' : 'need'; if (fs.state === 'on') await fileLoad(); }
+  } catch (e) {}
+  drawSaveBtn();
+}
+function drawSaveBtn() {
+  const b = $('#savefile'); if (!b) return;
+  b.hidden = fs.state === 'unsupported'; b.className = fs.state === 'need' ? 'warnbtn' : fs.state === 'on' ? 'okbtn' : '';
+  b.textContent = fs.state === 'on' ? '✓ Saving to ' + fs.dir.name + (fs.when ? ' · ' + fs.when : '') : fs.state === 'need' ? '⚠ Reconnect save folder' : 'Save to folder…';
+  b.title = fs.state === 'on' ? 'Every change is written to ' + DATAFILE + ' in this folder. Click to choose a different folder.'
+    : fs.state === 'need' ? 'The browser needs your OK to keep writing the save file. Click to allow.' : 'Keep groups, labels and favourites in a file in a folder you choose, as well as in the browser.';
+}
 const allLabels = () => [...new Set(Object.values(U.labels).flat())].sort((a, b) => a.localeCompare(b));
 const groupsOf = p => U.groups.filter(g => g.items.includes(p));
 function newGroup(name, items) {
@@ -335,7 +456,7 @@ function drawTags() {
 function drawWave(c, s) {
   const dpr = window.devicePixelRatio || 1, w = c.clientWidth || 118, hh = 28;
   c.width = w * dpr; c.height = hh * dpr;
-  const x = c.getContext('2d'); x.scale(dpr, dpr); x.fillStyle = '#5d6270';
+  const x = c.getContext('2d'); x.scale(dpr, dpr); x.fillStyle = WAVE;
   const n = s.w.length; if (!n) { x.fillRect(0, hh / 2, w, 1); return; }
   const bw = w / n;
   for (let i = 0; i < n; i++) { const v = parseInt(s.w[i], 16) / 15, bh = Math.max(1, v * (hh - 2)); x.fillRect(i * bw, (hh - bh) / 2, Math.max(1, bw - 1), bh); }
@@ -504,7 +625,7 @@ function swapLayer(L) {       // replace one layer with a random sample from the
 function unswapLayer(L) { if (L.hist && L.hist.length) setLayerSample(L, L.hist.pop()); }
 function removeLayer(L) { L.a.pause(); L.a.removeAttribute('src'); stack.layers = stack.layers.filter(x => x !== L); if (!stack.layers.length) stopStack(); else { applyGains(); drawStack(); } }
 function clearStack() { for (const L of stack.layers) { L.a.pause(); L.a.removeAttribute('src'); } stack.layers = []; stopStack(); }
-function applyGains() { for (const L of stack.layers) L.a.volume = gain(L); }
+function applyGains() { for (const L of stack.layers) L.a.volume = gain(L); saveStack(); }
 function setBpm(v) { v = Math.max(40, Math.min(240, +v || 90)); stack.bpm = v; if (stack.playing) playStack(); else drawStack(); }
 function stackKeyNote() {
   const ks = stack.layers.map(L => L.s).filter(s => s.ki >= 0);
@@ -537,7 +658,30 @@ function stackMatches() {
   F.roots = new Set(ks ? [ks.ki] : []); F.mode = ks ? ks.m : ''; F.rel = true; F.nokey = true;
   syncUI(); apply(); toast('Showing samples that fit the stack');
 }
+function saveStackAsGroup() {
+  if (!stack.layers.length) { toast('The stack is empty'); return; }
+  const g = newGroup('', stack.layers.map(L => L.s.p)); g.bpm = stack.bpm; save();
+  drawGroups(); stack.layers.forEach(L => refresh(L.s)); showTab('groups');
+  toast('Saved ' + g.items.length + ' samples as ' + g.name);
+}
+let stackReady = false;
+function saveStack() {           // the working stack survives a reload
+  if (!stackReady) return;
+  try { localStorage.setItem(STACKKEY, JSON.stringify({ bpm: stack.bpm, layers: stack.layers.map(L => ({ p: L.s.p, vol: L.vol, mute: L.mute, solo: L.solo, sync: L.sync, every: L.every })) })); } catch (e) {}
+}
+function restoreStack(raw) {
+  try {
+    const d = JSON.parse(raw || localStorage.getItem(STACKKEY) || 'null');
+    if (d && d.layers) {
+      for (const l of d.layers) { const s = byPath.get(l.p); if (!s) continue; addLayer(s, true); Object.assign(stack.layers[stack.layers.length - 1], { vol: l.vol, mute: l.mute, solo: l.solo, sync: l.sync, every: l.every }); }
+      if (stack.layers.length && d.bpm) stack.bpm = d.bpm;
+    }
+  } catch (e) {}
+  stackReady = true; drawStack();
+}
 function drawStack() {
+  saveStack();
+  if (!$('#pane-groups').contains(document.activeElement)) drawGroups();
   $('#nstack').textContent = stack.layers.length ? '(' + stack.layers.length + ')' : '';
   const p = $('#pane-stack'); p.textContent = '';
   p.append(h('div', { class: 'transport' },
@@ -553,7 +697,7 @@ function drawStack() {
   p.append(h('div', { class: 'note' }, stackKeyNote()));
   p.append(h('div', { class: 'sacts' },
     h('button', { class: 'find', onclick: stackMatches, title: 'Filter the list to samples that fit this tempo and key' }, '≈ Find matches'),
-    h('button', { class: 'savegrp', title: 'Save these layers as a named group', onclick: () => { const g = newGroup('', stack.layers.map(L => L.s.p)); g.bpm = stack.bpm; save(); drawGroups(); stack.layers.forEach(L => refresh(L.s)); showTab('groups'); toast('Saved as ' + g.name); } }, '＋ Save as group'),
+    h('button', { class: 'savegrp', title: 'Save these layers as a named group', onclick: saveStackAsGroup }, '＋ Save as group'),
     h('button', { class: 'clr', title: 'Remove every layer from the stack', onclick: clearStack }, '✕ Clear')));
   for (const L of stack.layers) {
     const s = L.s, eb = effBpm(L), r = rate(L);
@@ -581,26 +725,90 @@ function copy(text, msg) {
   const fallback = () => { const t = h('textarea', { style: 'position:fixed;opacity:0' }); t.value = text; document.body.append(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Copy failed'); } t.remove(); };
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
 }
+/* ---------- copy a group's files into a folder (e.g. the Ableton User Library) ---------- */
+const io = { src: null, dest: null };
+const safe = n => (n || '').replace(/[\/\\:*?"<>|$`]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Group';
+const shq = s => "'" + s.replace(/'/g, "'\\''") + "'";
+async function fileFor(s) {
+  if (s.file) return s.file;
+  let d = io.src; const parts = s.p.split('/');
+  for (const seg of parts.slice(0, -1)) d = await d.getDirectoryHandle(seg);
+  return (await d.getFileHandle(parts[parts.length - 1])).getFile();
+}
+function terminalExport(g, items) {
+  const dest = '$HOME/Music/Ableton/User Library/Samples/Sample Explorer/' + safe(g.name);
+  copy('mkdir -p "' + dest + '" && cp ' + items.map(s => shq(absPath(s))).join(' ') + ' "' + dest + '/" && open "' + dest + '"',
+    'Terminal command copied. Paste it into Terminal to copy the files.');
+}
+async function exportGroup(g) {
+  const items = g.items.map(p => byPath.get(p)).filter(Boolean);
+  if (!items.length) { toast('This group is empty'); return; }
+  const embedded = !items[0].file;
+  if (!window.showDirectoryPicker) { if (embedded) terminalExport(g, items); else toast('This browser cannot write to folders. Use Chrome or Edge.'); return; }
+  try {
+    if (embedded && !io.src) {
+      const h = await window.showDirectoryPicker({ id: 'sx-src', mode: 'read' });
+      io.src = h;
+      try { await fileFor(items[0]); } catch (e) { io.src = null; toast('Those samples are not in that folder. Choose the folder this page is in.'); return; }
+      drawGroups(); toast('Samples folder connected. Click Export to folder again to choose where to copy.'); return;
+    }
+    if (!io.dest) { io.dest = await window.showDirectoryPicker({ id: 'sx-dest', mode: 'readwrite', startIn: 'music' }); }
+    const dir = await io.dest.getDirectoryHandle(safe(g.name), { create: true });
+    const used = new Set(); let n = 0;
+    for (const s of items) {
+      const f = await fileFor(s); let name = s.p.split('/').pop();
+      if (used.has(name.toLowerCase())) name = (n + 1) + ' ' + name;
+      used.add(name.toLowerCase());
+      const w = await (await dir.getFileHandle(name, { create: true })).createWritable();
+      await w.write(f); await w.close(); n++;
+    }
+    drawGroups(); toast(n + ' samples copied to ' + io.dest.name + ' / ' + safe(g.name));
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    if (embedded) terminalExport(g, items); else toast('Export failed: ' + (e && e.message || e));
+  }
+}
 function drawGroups() {
   $('#ngroups').textContent = U.groups.length ? '(' + U.groups.length + ')' : '';
   const p = $('#pane-groups'); p.textContent = '';
-  p.append(h('div', { class: 'rowf' }, h('button', { class: 'primary', onclick: () => { newGroup(); drawGroups(); fillSelects(); } }, 'New group'),
-    h('span', { class: 'dim' }, 'Collect samples that work together.')));
+  p.append(h('div', { class: 'rowf', style: 'flex-wrap:wrap' },
+    stack.layers.length ? h('button', { class: 'primary', title: 'Save the samples currently in the stack as a new group', onclick: saveStackAsGroup }, 'Save stack as group (' + stack.layers.length + ')') : null,
+    h('button', { class: stack.layers.length ? '' : 'primary', title: 'Create a group with nothing in it yet', onclick: () => { newGroup(); drawGroups(); fillSelects(); } }, 'New empty group')));
+  if (io.dest) p.append(h('div', { class: 'note' }, 'Exporting to “' + io.dest.name + '”. ', h('button', { class: 'ghost', onclick: () => { io.dest = null; drawGroups(); } }, 'Change folder')));
+  else if (U.groups.length && !S.some(s => s.file) && window.showDirectoryPicker && !io.src) p.append(h('div', { class: 'note' }, 'Export to folder asks once for the folder this page is in (to read the samples), then for the destination, such as your Ableton User Library.'));
   if (!U.groups.length) p.append(h('div', { class: 'note' }, 'Drag rows onto a group, use the # button on any row, or save a stack as a group. Groups, labels and favourites are stored in this browser; use Export to back them up or move them.'));
   for (const g of U.groups) {
-    const items = g.items.map(x => byPath.get(x)).filter(Boolean);
+    const items = g.items.map(x => byPath.get(x)).filter(Boolean), gone = g.items.length - items.length;
+    const dropItem = x => { snapshot(); g.items = g.items.filter(y => y !== x); save(); drawGroups(); const s = byPath.get(x); if (s) refresh(s); if (F.group === g.id) apply(); };
     p.append(h('div', { class: 'grp' + (F.group === g.id ? ' sel' : ''), 'data-id': g.id },
       h('div', { class: 'top' },
         h('button', { class: 'sw', style: 'background:' + g.color, title: 'Change colour', onclick: () => { g.color = COLORS[(COLORS.indexOf(g.color) + 1) % COLORS.length]; save(); drawGroups(); items.forEach(refresh); } }),
         h('input', { type: 'text', value: g.name, onchange: e => { g.name = e.target.value.trim() || g.name; save(); fillSelects(); } }),
-        h('span', { class: 'num dim' }, items.length)),
+        h('span', { class: 'num dim', title: gone ? gone + ' of these are not in the library that is open' : '' }, g.items.length + (gone ? ' (' + gone + ' missing)' : ''))),
+      h('div', { class: 'gitems' }, g.items.length ? g.items.map(x => { const s = byPath.get(x); return h('div', { class: 'gi' + (s ? '' : ' gone') },
+          s ? h('button', { class: 'ghost', title: 'Play', onclick: () => toggle(s) }, '▶') : null,
+          h('span', { title: x }, s ? s.n + (s.b ? ' · ' + s.b : '') + (s.ki >= 0 ? ' · ' + keyName(s) : '') : x.split('/').pop() + ' (not in this library)'),
+          h('button', { class: 'ghost', title: 'Remove from this group', onclick: () => dropItem(x) }, '×')); })
+        : h('div', { class: 'dim', style: 'font-size:12px' }, 'Empty. Drag samples here or use # on a row.')),
       h('textarea', { placeholder: 'Notes…', onchange: e => { g.notes = e.target.value; save(); } }, g.notes || ''),
       h('div', { class: 'btns' },
         h('button', { class: F.group === g.id ? 'on' : '', onclick: () => { F.group = F.group === g.id ? '' : g.id; syncUI(); apply(); drawGroups(); } }, 'Show'),
         h('button', { onclick: () => { clearStack(); if (g.bpm) stack.bpm = g.bpm; items.forEach(s => addLayer(s, true)); showTab('stack'); playStack(); } }, 'Play as stack'),
+        h('button', { title: 'Copy this group’s samples into a folder named after it, for example inside your Ableton User Library', onclick: () => exportGroup(g) }, 'Export to folder'),
         h('button', { onclick: () => copy(items.map(absPath).join('\n'), items.length + ' file paths copied') }, 'Copy paths'),
-        h('button', { onclick: e => { const b = e.currentTarget; if (b.dataset.sure) { U.groups = U.groups.filter(x => x !== g); if (F.group === g.id) F.group = ''; save(); drawGroups(); fillSelects(); apply(); } else { b.dataset.sure = 1; b.textContent = 'Really delete?'; b.classList.add('on'); } } }, 'Delete'))));
+        h('button', { onclick: e => { const b = e.currentTarget; if (b.dataset.sure) { snapshot(); U.groups = U.groups.filter(x => x !== g); if (F.group === g.id) F.group = ''; save(); drawGroups(); fillSelects(); apply(); } else { b.dataset.sure = 1; b.textContent = 'Really delete?'; b.classList.add('on'); } } }, 'Delete'))));
   }
+  drawBackups(p);
+}
+function drawBackups(p) {
+  let b = []; try { b = JSON.parse(localStorage.getItem(BACKUPS) || '[]'); } catch (e) {}
+  if (!b.length) return;
+  const label = x => { let d = {}; try { d = JSON.parse(x.d); } catch (e) {} const gs = d.groups || []; return new Date(x.t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + gs.length + ' groups, ' + gs.reduce((n, g) => n + (g.items || []).length, 0) + ' samples'; };
+  p.append(h('h2', null, 'Earlier saves'), h('select', { title: 'Go back to how your groups, labels and favourites were at an earlier time', onchange: e => {
+    const x = b[+e.target.value]; if (!x) return;
+    snapshot(); try { U = Object.assign(blankU(), JSON.parse(x.d)); } catch (err) { return; }
+    save(); syncUI(); apply(); drawGroups(); toast('Restored the earlier save');
+  } }, h('option', { value: '' }, 'Restore an earlier save…'), b.map((x, i) => h('option', { value: i }, label(x))).reverse()));
 }
 function showTab(t) { $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $('#pane-stack').hidden = t !== 'stack'; $('#pane-groups').hidden = t !== 'groups'; }
 
@@ -762,9 +970,10 @@ function openFiles(files) {
     rel = cut >= 0 ? rel.slice(cut) : rel.split('/').slice(1).join('/') || rel;   // same paths as a Splice folder, so saved groups carry over
     const s = guess(rel); s.file = f; return s;
   }).sort((a, b) => a.p.localeCompare(b.p));
-  clearStack(); stopPreview(); for (const s of S) if (s.u) URL.revokeObjectURL(s.u);
+  let keep = null; try { keep = localStorage.getItem(STACKKEY); } catch (e) {}
+  stackReady = false; clearStack(); stopPreview(); for (const s of S) if (s.u) URL.revokeObjectURL(s.u);
   list.label = root + ' · ' + list.length + ' samples, read from file names';
-  setLibrary(list, 'Reading waveforms…'); cur = -1; $('#reset').click(); analyse(list);
+  setLibrary(list, 'Reading waveforms…'); cur = -1; $('#reset').click(); restoreStack(keep); analyse(list);
 }
 $('#open').onclick = () => $('#openf').click();
 $('#openf').onchange = e => { openFiles(e.target.files); e.target.value = ''; };
@@ -779,9 +988,7 @@ $('#impf').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const d = JSON.parse(await f.text());
-    Object.assign(U.fav, d.fav || {});
-    for (const p in d.labels || {}) U.labels[p] = [...new Set([...(U.labels[p] || []), ...d.labels[p]])];
-    for (const g of d.groups || []) { const i = U.groups.findIndex(x => x.id === g.id); if (i >= 0) U.groups[i] = g; else U.groups.push(g); }
+    snapshot(); mergeData(d, true);
     save(); syncUI(); apply(); drawGroups(); toast('Imported');
   } catch (err) { toast('That file could not be read'); }
   e.target.value = '';
@@ -808,8 +1015,13 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); const r = rowEl(s); if (r) openPop(s, $('.acts button:nth-child(3)', r)); }
 });
 
+for (const id in THEMES) $('#themes').append(h('button', { 'data-id': id, title: THEMES[id].name + ' theme', 'aria-label': THEMES[id].name + ' theme',
+  style: 'background:linear-gradient(135deg,' + THEMES[id].v.bg + ' 0 50%,' + THEMES[id].v.acc + ' 50% 100%)', onclick: () => setTheme(id) }));
+let savedTheme = DEFAULT_THEME; try { savedTheme = localStorage.getItem(THEME_KEY) || DEFAULT_THEME; } catch (e) {}
+setTheme(savedTheme);
 setLibrary(D ? D.samples : [], D ? 'Index built ' + D.built : 'No folder open');
-syncUI(); apply(); drawStack(); drawGroups();
+$('#savefile').onclick = () => fileConnect(fs.state === 'on');
+syncUI(); apply(); restoreStack(); drawGroups(); fileInit();
 </script>
 </body>
 </html>
