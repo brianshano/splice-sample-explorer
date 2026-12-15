@@ -1,0 +1,7 @@
+.DS_Store
+__pycache__/
+*.pyc
+# Built copies contain your own sample index; keep them out of the repo
+Sample Explorer.html
+Sample Explorer*.html
+sample-explorer-*.json

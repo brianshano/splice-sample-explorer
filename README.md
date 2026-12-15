@@ -1,0 +1,61 @@
+# Sample Explorer
+
+A single HTML file for exploring a local sample library laid out the way the Splice desktop app lays it out (`sounds/packs/<Pack>/...`). Browse, filter, audition, layer samples in time with each other, and collect the ones that work together.
+
+No install, no server, no account. Nothing is uploaded: the page reads the audio files in place on your disk.
+
+Not affiliated with or endorsed by Splice.
+
+## Use it
+
+1. Open **https://brianshano.github.io/splice-sample-explorer/**, or download `index.html` and open it locally. Chrome is the browser it has been tested in.
+2. Click **Open folder…** and pick your Splice folder, the one that contains `sounds`. Any folder of audio files works.
+3. The browser may ask you to confirm reading the files in that folder.
+
+Tempo, key, pack and instrument tags are read from file and folder names, for example `JH3_90_keys_loop_cold_Amin.wav` becomes 90 bpm, A minor, keys.
+
+## What it does
+
+- **Filter** by type (loop or one-shot), BPM range with optional half/double time, key with optional relative major/minor, pack, tags and free-text search.
+- **Audition** with a click or the arrow keys. Click a waveform to start from that point.
+- **Stack** several samples and play them together at one tempo. Loops are time-stretched to the stack tempo with pitch unchanged; one-shots retrigger every ¼ to 4 bars. Each layer has volume, mute and solo, and the stack warns about key clashes.
+- **Audition with the stack**: while the stack plays, anything you audition plays in time with it.
+- **Swap** one layer for a random sample from the current filtered list, keeping the same kind where possible, with a Back button to undo.
+- **Find matches** for a sample or for the whole stack, or let **Surprise me** build a random stack that fits together.
+- **Organise** with favourites, your own labels, and named groups with a colour and notes. Save a stack as a group, play a group as a stack, or copy a group's file paths.
+- **Drag** rows onto the stack, or onto a group to add them to it.
+
+### Keyboard
+
+| Key | Action |
+|---|---|
+| `↑` `↓` | Move and audition |
+| `Space` | Play / stop |
+| `Shift`+`Space` | Play / stop the stack |
+| `Enter` | Add to stack |
+| `F` | Favourite |
+| `M` | Find matches |
+| `L` | Labels and groups |
+| `/` | Search |
+
+## Optional: bake in an index
+
+`build.py` writes a copy of the page, `Sample Explorer.html`, into your Splice folder with the sample index built in:
+
+```
+python3 build.py ~/Splice
+```
+
+That copy opens instantly with no folder prompt. On macOS it also uses the Splice desktop app's own local database (opened read-only) for BPM, key, type and tags, which are richer than what file names give. Re-run it after downloading new samples. It needs Python 3 and nothing else.
+
+## Good to know
+
+- Favourites, labels and groups are stored in the browser. Use **Export** to back them up or move them to another machine, and **Import** to merge them back.
+- Sync between layers is approximate (tens of milliseconds). It is meant for judging whether sounds fit, not as a replacement for a DAW.
+- Layers can change tempo without changing pitch, but cannot be transposed.
+- The stack is not kept when the page is reloaded; save it as a group first.
+- Waveforms are drawn for `.wav` files. Other formats play but show a flat line.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
