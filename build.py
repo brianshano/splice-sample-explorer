@@ -44,9 +44,9 @@ def load_db():
             packs = {r["uuid"]: r for r in con.execute("select * from packs")}
             for r in con.execute("select * from samples"):
                 lp = r["local_path"] or ""
-                if "/Splice/" not in lp:
+                if "/sounds/" not in lp:   # the Splice folder itself can have any name
                     continue
-                rel = lp.split("/Splice/", 1)[1]
+                rel = "sounds/" + lp.split("/sounds/", 1)[1]
                 pack = packs.get(r["pack_uuid"])
                 meta[rel] = {
                     "b": r["bpm"] or 0,
