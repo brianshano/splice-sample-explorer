@@ -94,6 +94,11 @@ label.ck{display:flex;gap:6px;align-items:center;color:var(--mute);margin-top:5p
 .nm b{font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nm small{color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nm small .chip{padding:0 6px;font-size:10.5px;margin-right:3px}
+.nm a.pk{color:inherit;text-decoration:none;border-bottom:1px dotted var(--dim);cursor:pointer}
+.nm a.pk:hover{color:var(--text);border-bottom-color:var(--text)}
+#pop a.ext{display:block;color:var(--acc2);text-decoration:none;padding:3px 0}
+#pop a.ext:hover{text-decoration:underline}
+.ly .ctl{flex-wrap:wrap}
 .key{font-weight:600}.key.none,.dim{color:var(--dim)}
 .acts{display:flex;gap:1px}
 .acts button{padding:2px 6px;font-size:14px;line-height:1.2}
@@ -175,7 +180,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 <main>
   <aside id="filters">
     <h2>Type</h2>
-    <div class="seg" id="ftype"><button data-v="" class="on">All</button><button data-v="loop">Loops</button><button data-v="oneshot">One-shots</button></div>
+    <div class="seg" id="ftype"><button data-v="" class="on">All</button><button data-v="loop">Loops</button><button data-v="oneshot">One-shots</button><button data-v="starter" title="Songstarters: longer, layered loops meant to start a track">Starters</button></div>
 
     <h2>BPM</h2>
     <div class="rowf"><input id="bmin" type="number" min="30" max="300" placeholder="min"><span class="dim">–</span><input id="bmax" type="number" min="30" max="300" placeholder="max"></div>
@@ -260,6 +265,7 @@ function setLibrary(samples, label) {
     s.i = i;
     s.n = s.p.split('/').pop().replace(/\.[a-z0-9]+$/i, '');
     s.ki = s.k ? NOTES.indexOf(s.k) : -1;
+    s.ss = s.g.includes('songstarters') || /(song|track)[_\- ]?starters?/i.test(s.p);
     s.hay = (s.n + ' ' + s.pk + ' ' + s.pv + ' ' + s.g.join(' ') + ' ' + s.pg).toLowerCase();
     byPath.set(s.p, s);
   });
@@ -451,7 +457,7 @@ function keyOk(s) {
   return false;
 }
 function match(s, skipTags) {
-  if (F.type && s.t !== F.type) return false;
+  if (F.type && (F.type === 'starter' ? !s.ss : s.t !== F.type)) return false;
   if (F.pack && s.pk !== F.pack) return false;
   if (F.fav && !U.fav[s.p]) return false;
   if (F.label && !(U.labels[s.p] || []).includes(F.label)) return false;
@@ -510,7 +516,8 @@ function nameCell(s) {
   const labs = (U.labels[s.p] || []).map(l => h('span', { class: 'chip lab' }, l));
   const gs = groupsOf(s.p).map(g => h('span', { class: 'gd', style: 'background:' + g.color, title: g.name }));
   return h('div', { class: 'nm' }, h('b', { title: s.p }, gs, s.n),
-    h('small', null, labs, s.pk, s.g.length ? ' · ' + s.g.slice(0, 5).join(', ') : ''));
+    h('small', null, labs, s.pk ? h('a', { class: 'pk', href: '#', title: 'Show everything you have from this pack', onclick: e => { e.preventDefault(); e.stopPropagation(); showPack(s.pk); } }, s.pk) : null,
+      s.g.length ? ' · ' + s.g.slice(0, 5).join(', ') : ''));
 }
 function row(s) {
   const wf = h('div', { class: 'wf', title: 'Click to play from here', onclick: e => { const r = wf.getBoundingClientRect(); select(s); preview(s, (e.clientX - r.left) / r.width); } },
@@ -540,6 +547,10 @@ function select(s) {
   cur = i; while (rendered <= i) more();
   const e = rowEl(s); if (e) { e.classList.add('cur'); e.scrollIntoView({ block: 'nearest' }); }
 }
+function showPack(pk) { F.pack = pk; syncUI(); apply(); toast('Showing your samples from ' + pk); }
+const SPLICE = 'https://splice.com/sounds/';
+const spliceSimilar = s => SPLICE + 'search/samples?q=' + encodeURIComponent((s.g.length ? s.g.slice(0, 3) : s.n.replace(/[_\-]+/g, ' ').split(' ').filter(w => w.length > 2 && !/^\d+$/.test(w)).slice(0, 3)).join(' '));
+const splicePack = s => s.pu ? SPLICE + 'packs/' + s.pu : SPLICE + 'search/packs?q=' + encodeURIComponent(s.pk);
 function fav(s) { if (U.fav[s.p]) delete U.fav[s.p]; else U.fav[s.p] = 1; save(); refresh(s); }
 function matches(s) {
   F.q = ''; $('#q').value = ''; F.tags.clear(); F.pack = ''; F.group = ''; F.label = ''; F.fav = false;
@@ -580,7 +591,7 @@ function preview(s, frac) {
 })();
 
 /* ---------- stack (multi-play) ---------- */
-const stack = { layers: [], bpm: 90, vol: .85, playing: false, t0: 0, temp: null, timer: 0 };
+const stack = { layers: [], bpm: 90, vol: .85, playing: false, t0: 0, temp: null, timer: 0, style: '' };
 const now = () => performance.now() / 1000;
 function effBpm(L) { let b = L.s.b; if (!b) return 0; while (b < stack.bpm / 1.42) b *= 2; while (b > stack.bpm * 1.42) b /= 2; return b; }
 function rate(L) { const b = effBpm(L); return b && L.sync ? stack.bpm / b : 1; }
@@ -594,9 +605,12 @@ function plan(L) {            // how this layer repeats, in real seconds
 }
 function gain(L) { const solo = stack.layers.some(x => x.solo); return (L.mute || (solo && !L.solo && !L.temp)) ? 0 : L.vol * stack.vol; }
 function startLayer(L, frac) {
-  const a = L.a; L.pl = null; a.preservesPitch = true; a.volume = gain(L);
+  const a = L.a; L.pl = null; a.volume = gain(L);
   const go = () => {
-    const pl = L.pl = plan(L), r = rate(L), el = now() - stack.t0;
+    const pl = L.pl = plan(L), el = now() - stack.t0;
+    let r = rate(L);
+    if (L.s.t !== 'loop' && L.semi) { a.preservesPitch = false; r = Math.pow(2, L.semi / 12); }   // one-shots: repitch like a sampler
+    else a.preservesPitch = true;
     a.loop = pl.native; a.playbackRate = r; a.defaultPlaybackRate = r;
     L.idx = pl.cycle ? Math.floor(el / pl.cycle) : 0;
     const dur = a.duration || L.s.d || 0;
@@ -652,13 +666,13 @@ function role(s) {
   return s.ki >= 0 ? 'melodic' : 'other';
 }
 function setLayerSample(L, s) {
-  L.a.pause(); L.s = s; L.pl = null; L.a.src = url(s);
+  L.a.pause(); L.s = s; L.pl = null; L.semi = 0; L.a.src = url(s);
   if (stack.playing) startLayer(L, 0);
   drawStack();
 }
 function swapLayer(L) {       // replace one layer with a random sample from the current filtered list
   const inStack = new Set(stack.layers.map(x => x.s));
-  const pool = results.filter(s => s.t === L.s.t && !inStack.has(s) && !(L.hist || []).includes(s));
+  const pool = results.filter(s => s.t === L.s.t && !inStack.has(s) && !(L.hist || []).includes(s));   // F.type "starter" still yields loops
   const same = pool.filter(s => role(s) === role(L.s));
   const from = same.length ? same : pool;
   if (!from.length) { toast('Nothing else in the current list to swap in. Widen the filters.'); return; }
@@ -672,8 +686,21 @@ function removeLayer(L) { L.a.pause(); L.a.removeAttribute('src'); stack.layers 
 function clearStack() { for (const L of stack.layers) { L.a.pause(); L.a.removeAttribute('src'); } stack.layers = []; stopStack(); }
 function applyGains() { for (const L of stack.layers) L.a.volume = gain(L); saveStack(); }
 function setBpm(v) { v = Math.max(40, Math.min(240, +v || 90)); stack.bpm = v; if (stack.playing) playStack(); else drawStack(); }
+function effKey(L) {                 // a layer's key after any transposition
+  const s = L.s; if (s.ki < 0 || !L.semi || s.t === 'loop') return s;
+  const ki = ((s.ki + L.semi) % 12 + 12) % 12; return { ki, k: NOTES[ki], m: s.m };
+}
+function fitKey(L) {                 // transpose a one-shot by the fewest semitones to sit in the stack's key
+  const ref = stack.layers.find(x => x !== L && x.s.t === 'loop' && x.s.ki >= 0) || stack.layers.find(x => x !== L && x.s.ki >= 0);
+  if (!ref || L.s.ki < 0) { toast('Needs another layer with a key to fit to'); return; }
+  const r = effKey(ref); let target = r.ki;
+  if (r.m && L.s.m && r.m !== L.s.m) target = (r.ki + (L.s.m === 'major' ? 3 : 9)) % 12;   // relative major / minor
+  let d = (target - L.s.ki + 12) % 12; if (d > 6) d -= 12;
+  L.semi = d; if (stack.playing) startLayer(L, 0); drawStack();
+  toast(d ? 'Transposed ' + (d > 0 ? '+' : '') + d + ' semitones to fit ' + keyLong(r) : 'Already in key');
+}
 function stackKeyNote() {
-  const ks = stack.layers.map(L => L.s).filter(s => s.ki >= 0);
+  const ks = stack.layers.map(effKey).filter(s => s.ki >= 0);
   if (!ks.length) return h('span', null, 'No pitched layers yet.');
   const clash = []; for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) if (!compatible(ks[i], ks[j])) clash.push(keyName(ks[i]) + ' / ' + keyName(ks[j]));
   const names = [...new Set(ks.map(keyLong))].join(', ');
@@ -681,14 +708,24 @@ function stackKeyNote() {
 }
 const SEEN_KEY = 'spliceExplorer.triedSurprise';
 let triedSurprise = false; try { triedSurprise = !!localStorage.getItem(SEEN_KEY); } catch (e) {}
+let styleCache = null, styleFor = null;
+function styleTags() {               // tags common enough to build a whole stack from
+  if (styleFor === S) return styleCache;
+  const c = new Map(); for (const s of S) if (s.t === 'loop' && s.b) for (const g of s.g) c.set(g, (c.get(g) || 0) + 1);
+  styleFor = S; styleCache = [...c].filter(([, n]) => n >= 12).sort((a, b) => b[1] - a[1]).slice(0, 40).sort((a, b) => a[0].localeCompare(b[0]));
+  if (stack.style && !styleCache.some(([g]) => g === stack.style)) stack.style = '';
+  return styleCache;
+}
 function surprise() {
   if (!triedSurprise) { triedSurprise = true; try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {} }
-  const pool = results.length > 20 ? results : S;
+  const st = stack.style, inList = new Set(results), inStyle = s => st ? s.g.includes(st) : inList.has(s);
+  const pool = S.filter(inStyle);        // a chosen style, otherwise whatever the filters on the left currently show
   const loops = pool.filter(s => s.t === 'loop' && s.b);
   const pitched = loops.filter(s => s.ki >= 0);
-  if (!pitched.length) { toast('No pitched loops in the current list'); return; }
-  const pick = a => a[Math.floor(Math.random() * a.length)];
-  const base = pick(pitched);
+  if (!pitched.length) { toast(st ? 'No pitched loops tagged ' + st : 'No pitched loops in the current list. Widen the filters.'); return; }
+  const pickAny = a => a[Math.floor(Math.random() * a.length)];
+  const pick = a => { const p = a.filter(inStyle); return pickAny(p.length ? p : a); };   // stay in the chosen style where possible
+  const base = pickAny(pitched);
   const fitsB = s => { for (const m of [1, 2, .5]) if (Math.abs(s.b * m - base.b) / base.b <= .07) return true; return false; };
   const has = (s, ...t) => t.some(x => s.g.includes(x));
   const cand = S.filter(s => s !== base && s.t === 'loop' && s.b && fitsB(s) && compatible(s, base));
@@ -697,7 +734,7 @@ function surprise() {
   const mel = cand.filter(s => s.ki >= 0 && !has(s, 'bass', 'drums', 'percussion') && s.g[0] !== base.g[0]);
   clearStack(); stack.bpm = base.b;
   [base, drums.length && pick(drums), bass.length && pick(bass), mel.length && pick(mel)].filter(Boolean).forEach(s => addLayer(s, true));
-  playStack(); toast('Stack built around ' + keyLong(base) + ', ' + base.b + ' bpm');
+  playStack(); toast((st ? st + ' stack' : 'Stack') + ' built around ' + keyLong(base) + ', ' + base.b + ' bpm');
 }
 function stackMatches() {
   const ks = stack.layers.map(L => L.s).find(s => s.ki >= 0);
@@ -716,13 +753,13 @@ function saveStackAsGroup() {
 let stackReady = false;
 function saveStack() {           // the working stack survives a reload
   if (!stackReady) return;
-  try { localStorage.setItem(STACKKEY, JSON.stringify({ bpm: stack.bpm, layers: stack.layers.map(L => ({ p: L.s.p, vol: L.vol, mute: L.mute, solo: L.solo, sync: L.sync, every: L.every })) })); } catch (e) {}
+  try { localStorage.setItem(STACKKEY, JSON.stringify({ bpm: stack.bpm, layers: stack.layers.map(L => ({ p: L.s.p, vol: L.vol, mute: L.mute, solo: L.solo, sync: L.sync, every: L.every, semi: L.semi || 0 })) })); } catch (e) {}
 }
 function restoreStack(raw) {
   try {
     const d = JSON.parse(raw || localStorage.getItem(STACKKEY) || 'null');
     if (d && d.layers) {
-      for (const l of d.layers) { const s = byPath.get(l.p); if (!s) continue; addLayer(s, true); Object.assign(stack.layers[stack.layers.length - 1], { vol: l.vol, mute: l.mute, solo: l.solo, sync: l.sync, every: l.every }); }
+      for (const l of d.layers) { const s = byPath.get(l.p); if (!s) continue; addLayer(s, true); Object.assign(stack.layers[stack.layers.length - 1], { vol: l.vol, mute: l.mute, solo: l.solo, sync: l.sync, every: l.every, semi: l.semi || 0 }); }
       if (stack.layers.length && d.bpm) stack.bpm = d.bpm;
     }
   } catch (e) {}
@@ -736,7 +773,11 @@ function drawStack() {
   p.append(h('div', { class: 'transport' },
     h('button', { class: 'big' + (stack.playing ? ' on' : ' primary'), title: 'Play / stop stack (Shift+Space)', onclick: () => stack.playing ? stopStack() : playStack() }, stack.playing ? '■' : '▶'),
     h('div', { class: 'bpm' }, h('input', { type: 'number', min: 40, max: 240, value: stack.bpm, title: 'Stack tempo. Loops are time-stretched to it, pitch stays the same.', onchange: e => setBpm(e.target.value) }), h('span', { class: 'dim' }, 'bpm')),
-    h('div', { class: 'rowf' }, h('button', { class: !triedSurprise && S.length ? 'attn' : '', title: 'Build a random stack that fits together, from the current list', onclick: surprise }, 'Surprise me'))));
+    h('div', { class: 'rowf' }, h('button', { class: !triedSurprise && S.length ? 'attn' : '', title: 'Build a random stack that fits together', onclick: surprise }, 'Surprise me'))));
+  const styles = styleTags();
+  if (styles.length) p.append(h('div', { class: 'rowf', style: 'margin-top:8px' }, h('span', { class: 'dim', style: 'white-space:nowrap' }, 'Surprise style'),
+    h('select', { title: 'Limit Surprise me to samples with this tag', onchange: e => { stack.style = e.target.value; } },
+      h('option', { value: '' }, 'Follow the filters on the left'), styles.map(([tg, n]) => h('option', { value: tg, selected: stack.style === tg }, tg + ' (' + n + ')')))));
   p.append(h('div', { class: 'rowf', style: 'margin-top:8px' }, h('span', { class: 'dim' }, 'Vol'),
     h('input', { type: 'range', min: 0, max: 1, step: .01, value: stack.vol, oninput: e => { stack.vol = +e.target.value; applyGains(); } })));
   if (!stack.layers.length) {
@@ -750,7 +791,8 @@ function drawStack() {
     h('button', { class: 'clr', title: 'Remove every layer from the stack', onclick: clearStack }, '✕ Clear')));
   for (const L of stack.layers) {
     const s = L.s, eb = effBpm(L), r = rate(L);
-    const meta = [s.b ? (L.sync && Math.abs(r - 1) > .005 ? s.b + ' → ' + stack.bpm + ' bpm (' + (r > 1 ? '+' : '') + Math.round((r - 1) * 100) + '%)' : s.b + ' bpm') : (s.t === 'loop' ? 'free tempo' : 'one-shot'), keyLong(s)].join(' · ');
+    const ek = effKey(L), keyTxt = ek === s ? keyLong(s) : keyLong(s) + ' → ' + keyName(ek) + ' (' + (L.semi > 0 ? '+' : '') + L.semi + ' st)';
+    const meta = [s.b ? (L.sync && Math.abs(r - 1) > .005 ? s.b + ' → ' + stack.bpm + ' bpm (' + (r > 1 ? '+' : '') + Math.round((r - 1) * 100) + '%)' : s.b + ' bpm') : (s.t === 'loop' ? 'free tempo' : 'one-shot'), keyTxt].join(' · ');
     p.append(h('div', { class: 'ly' + (gain(L) === 0 ? ' muted' : '') },
       h('div', { class: 'top' }, h('b', { title: s.p }, s.n),
         L.hist && L.hist.length ? h('button', { class: 'lb', title: 'Back to the previous sample', onclick: () => unswapLayer(L) }, '↶ Back') : null,
@@ -763,8 +805,11 @@ function drawStack() {
         h('button', { class: L.solo ? 'on' : '', title: 'Solo', onclick: () => { L.solo = !L.solo; applyGains(); drawStack(); } }, 'S'),
         s.t === 'loop'
           ? (s.b ? h('button', { class: L.sync ? 'on' : '', title: 'Stretch to the stack tempo', onclick: () => { L.sync = !L.sync; if (stack.playing) startLayer(L, 0); drawStack(); } }, 'Sync') : null)
-          : h('select', { title: 'Retrigger', onchange: e => { L.every = +e.target.value; if (stack.playing) startLayer(L, 0); } },
-              [[.25, '¼ bar'], [.5, '½ bar'], [1, '1 bar'], [2, '2 bars'], [4, '4 bars'], [0, 'once']].map(([v, t]) => h('option', { value: v, selected: L.every === v }, t))))));
+          : [h('select', { title: 'Retrigger', onchange: e => { L.every = +e.target.value; if (stack.playing) startLayer(L, 0); saveStack(); } },
+              [[.25, '¼ bar'], [.5, '½ bar'], [1, '1 bar'], [2, '2 bars'], [4, '4 bars'], [0, 'once']].map(([v, t]) => h('option', { value: v, selected: L.every === v }, t))),
+            h('select', { title: 'Transpose this one-shot, in semitones. Like a sampler, pitching up also shortens it.', onchange: e => { L.semi = +e.target.value; if (stack.playing) startLayer(L, 0); drawStack(); } },
+              Array.from({ length: 25 }, (_, i) => 12 - i).map(v => h('option', { value: v, selected: (L.semi || 0) === v }, v ? (v > 0 ? '+' : '') + v + ' st' : 'Pitch 0'))),
+            s.ki >= 0 ? h('button', { title: 'Transpose by the fewest semitones to fit the stack’s key', onclick: () => fitKey(L) }, 'Fit key') : null])));
   }
 }
 
@@ -901,7 +946,12 @@ function openPop(s, anchor) {
     h('h2', null, 'Groups'),
     ...U.groups.map(g => h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: g.items.includes(s.p), onchange: e => { if (e.target.checked) { g.items.push(s.p); mark(g, 'glow'); } else g.items = g.items.filter(x => x !== s.p); save(); refresh(s); drawGroups(); } }),
       h('span', { class: 'gd', style: 'background:' + g.color }), g.name)),
-    h('button', { style: 'margin-top:8px', onclick: () => { newGroup('', [s.p]); refresh(s); drawGroups(); fillSelects(); openPop(s, anchor); offerSaveFolder(); } }, '+ New group with this sample'));
+    h('h2', null, 'More like this'),
+    s.pk ? h('button', { onclick: () => { closePop(); showPack(s.pk); } }, 'My samples from this pack') : null,
+    s.pk ? h('a', { class: 'ext', href: splicePack(s), target: '_blank', rel: 'noopener', title: 'Opens splice.com in a new tab' }, (s.pu ? 'Whole pack on Splice' : 'Find this pack on Splice') + ' ↗') : null,
+    h('a', { class: 'ext', href: spliceSimilar(s), target: '_blank', rel: 'noopener', title: 'Opens a Splice search for this kind of sound. Set BPM and key in Splice’s own filters.' }, 'Similar sounds on Splice ↗'),
+    h('h2', null, 'New group'),
+    h('button', { onclick: () => { newGroup('', [s.p]); refresh(s); drawGroups(); fillSelects(); openPop(s, anchor); offerSaveFolder(); } }, '+ New group with this sample'));
   pop.style.display = 'block';
   const r = (anchor && anchor.isConnected ? anchor : document.body).getBoundingClientRect();
   pop.style.left = Math.max(8, Math.min(innerWidth - 260, r.right - 250)) + 'px';
@@ -953,7 +1003,7 @@ const VOCAB = { drum: 'drums', drums: 'drums', kick: 'kicks', kicks: 'kicks', sn
   sax: 'sax', flute: 'flute', fx: 'fx', sfx: 'fx', riser: 'fx', impact: 'fx', foley: 'foley', texture: 'textures', textures: 'textures', ambient: 'ambient', atmosphere: 'ambient', fiddle: 'fiddle' };
 function guess(rel) {
   const parts = rel.split('/'), file = parts[parts.length - 1], stem = file.replace(/\.[a-z0-9]+$/i, '');
-  const s = { p: rel, b: 0, k: '', m: '', d: 0, t: '', g: [], pk: '', pg: '', pv: '', dt: '', w: '' };
+  const s = { p: rel, b: 0, k: '', m: '', d: 0, t: '', g: [], pk: '', pg: '', pv: '', pu: '', dt: '', w: '' };
   const toks = stem.split(/[_\-\s.]+/).filter(Boolean);
   for (const src of [toks, parts.slice(0, -1).reverse().flatMap(x => x.split(/[_\-\s]+/))]) {
     if (s.b) break;
@@ -969,6 +1019,7 @@ function guess(rel) {
   const i = parts.indexOf('packs'); s.pk = (i >= 0 && parts[i + 1] && i + 2 < parts.length ? parts[i + 1] : parts.length > 1 ? parts[0] : '').replace(/_/g, ' ');
   const low = rel.toLowerCase(), tags = new Set();
   for (const tk of low.split(/[_\-\s./]+/)) if (VOCAB[tk]) tags.add(VOCAB[tk]);
+  if (/(song|track)[_\- ]?starters?/.test(low)) tags.add('songstarters');
   s.g = [...tags];
   s.t = /one[_\- ]?shots?/.test(low) ? 'oneshot' : (/loops?/.test(low) || s.b) ? 'loop' : 'oneshot';
   return s;

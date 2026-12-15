@@ -2,7 +2,9 @@
 
 ![Sample Explorer: browse, audition and layer a local Splice-style sample library in the browser](docs/preview.png)
 
-A single HTML file for exploring a local sample library laid out the way the Splice desktop app lays it out (`sounds/packs/<Pack>/...`). Browse, filter, audition, layer samples in time with each other, and collect the ones that work together.
+This works best when you have your own selected samples downloaded to a folder on your machine. It helps you explore your own chosen loops and put them together to give you ideas for your next masterpiece.
+
+It is a single HTML file for a local sample library laid out the way the Splice desktop app lays it out (`sounds/packs/<Pack>/...`). Browse, filter, audition, layer samples in time with each other, and collect the ones that work together.
 
 No install, no server, no account. Nothing is uploaded: the page reads the audio files in place on your disk.
 
@@ -18,12 +20,14 @@ Tempo, key, pack and instrument tags are read from file and folder names, for ex
 
 ## What it does
 
-- **Filter** by type (loop or one-shot), BPM range with optional half/double time, key with optional relative major/minor, pack, tags and free-text search.
+- **Filter** by type (loop, one-shot or songstarter), BPM range with optional half/double time, key with optional relative major/minor, pack, tags and free-text search.
 - **Audition** with a click or the arrow keys. Click a waveform to start from that point.
 - **Stack** several samples and play them together at one tempo. Loops are time-stretched to the stack tempo with pitch unchanged; one-shots retrigger every ¼ to 4 bars. Each layer has volume, mute and solo, and the stack warns about key clashes.
 - **Audition with the stack**: while the stack plays, anything you audition plays in time with it.
 - **Swap** one layer for a random sample from the current filtered list, keeping the same kind where possible, with a Back button to undo.
-- **Find matches** for a sample or for the whole stack, or let **Surprise me** build a random stack that fits together.
+- **Find matches** for a sample or for the whole stack, or let **Surprise me** build a random stack that fits together. It follows the filters you have set, or a style you pick (hip hop, jazz, and so on).
+- **Transpose one-shots** by up to an octave, or hit **Fit key** to move one into the stack's key.
+- **Explore a pack**: click a pack name to see everything you have from it, or use the `#` menu to open the whole pack, or similar sounds, on splice.com.
 - **Organise** with favourites, your own labels, and named groups with a colour and notes. Save a stack as a group, play a group as a stack, or copy a group's file paths.
 - **Drag** rows onto the stack, or onto a group to add them to it.
 - **Export a group to a folder**, for example inside your Ableton User Library, so the samples show up in your DAW's browser as one set. Needs Chrome or Edge.
@@ -57,7 +61,7 @@ That copy opens instantly with no folder prompt. On macOS it also uses the Splic
 - Favourites, labels and groups are stored in the browser. Click **Save to folder…** (Chrome or Edge), or accept the prompt the first time you save a group, to also write every change to `sample-explorer-data.json`. Choose your Splice folder and the file goes in its `presets` folder; any other folder works too. The page reloads from that file if the browser's storage is ever cleared. **Export** and **Import** move the same data between machines.
 - The Groups tab keeps a list of earlier saves you can restore.
 - Sync between layers is approximate (tens of milliseconds). It is meant for judging whether sounds fit, not as a replacement for a DAW.
-- Layers can change tempo without changing pitch, but cannot be transposed.
+- Loops can change tempo without changing pitch, but only one-shots can be transposed.
 - Waveforms are drawn for `.wav` files. Other formats play but show a flat line.
 
 ## Licence

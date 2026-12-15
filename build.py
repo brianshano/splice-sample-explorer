@@ -58,6 +58,7 @@ def load_db():
                     "pk": (pack["name"] if pack else "") or "",
                     "pg": (pack["genre"] if pack else "") or "",
                     "pv": r["provider_name"] or "",
+                    "pu": pack_path(pack),
                     "dt": (r["purchased_at"] or "")[:10],
                 }
             con.close()
@@ -66,11 +67,18 @@ def load_db():
     return meta
 
 
+def pack_path(pack):
+    """<provider>/<pack> as used in the pack's web address on splice.com, or ''."""
+    if not pack or not pack["permalink"] or not pack["provider_name"]:
+        return ""
+    return re.sub(r"[^a-z0-9]+", "-", pack["provider_name"].lower()).strip("-") + "/" + pack["permalink"]
+
+
 def guess_from_name(rel):
     """Fallback metadata for files the Splice database does not know."""
     stem = os.path.splitext(os.path.basename(rel))[0]
     out = {"b": 0, "k": "", "m": "", "d": 0, "t": "", "g": [], "pk": "", "pg": "",
-           "pv": "", "dt": ""}
+           "pv": "", "pu": "", "dt": ""}
     for mo in re.finditer(r"(?<![0-9A-Za-z])(\d{2,3})(?:bpm)?(?![0-9])", stem, re.I):
         v = int(mo.group(1))
         if 50 <= v <= 220:
