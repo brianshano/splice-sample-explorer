@@ -71,6 +71,11 @@ That copy opens instantly with no folder prompt. On macOS it also uses the Splic
 - Loops can change tempo without changing pitch, but only one-shots can be transposed.
 - Waveforms are drawn for `.wav` files. Other formats play but show a flat line.
 
+## More from the maker
+
+- **[LoopTube](https://looptube.xyz)**: loop any section of a YouTube video or an uploaded audio file, with independent pitch and tempo control. A free practice tool for musicians.
+- **[muso.fm](https://muso.fm)**: hand-picked independent and community internet radio stations, free to stream with no sign-up.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).

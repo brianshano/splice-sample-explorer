@@ -36,3 +36,7 @@ A page that talks to a connector can't be shared publicly, and it should not be:
 - **Listening happens on Splice.** Pages inside Claude can't play audio from other sites, so each result has a "Listen on Splice" link that opens the sound in a new tab.
 - Your searches go to Splice through your Claude account, the same as if you asked Claude in a chat.
 - If a search fails with a message about the connector, check that Splice is still connected under Settings › Connectors.
+
+## More from the maker
+
+[Sample Explorer](../README.md) for the samples you already own, [LoopTube](https://looptube.xyz) for practising along to YouTube, and [muso.fm](https://muso.fm) for independent radio.
