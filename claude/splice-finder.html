@@ -141,22 +141,25 @@ const safeLink = u => { try { const x = new URL(u); return x.protocol === 'https
 /* ---------- talking to the connector ---------- */
 function explain(err) {
   const c = err && err.code;
-  if (c === 'server_not_connected' || c === 'server_not_found' || c === 'no_splice') return 'The Splice connector isn’t connected to your Claude account. Add it under Settings › Connectors in Claude, then try again.';
+  if (c === 'server_not_connected' || c === 'server_not_found') return 'Claude couldn’t reach a connector named Splice for this page (' + c + '). Check it is connected under Settings › Connectors, then reload this page and allow it when asked.' + (err.message ? ' Detail: ' + err.message : '');
   if (c === 'needs_reauth') return 'Your Splice connection has expired. Reconnect Splice under Settings › Connectors in Claude, then try again.';
   if (c === 'not_granted' || c === 'consent_required' || c === 'approval_required') return 'This page wasn’t given permission to use your Splice connector. Reload the page and allow it when asked.';
   if (c === 'rate_limited') return 'Too many searches in a short time. Wait a moment and try again.';
   if (c === 'cancelled') return 'Search cancelled.';
   if (c === 'no_claude') return 'Searching only works when this page is open in Claude, where it can reach your Splice connector.';
-  return 'Splice didn’t answer that search' + (err && err.message ? ': ' + err.message : '.') + ' Try again, or reword it.';
+  return 'Splice didn’t answer that search' + (err && err.message ? ': ' + err.message : '.') + ' Try again, or reword it.' + (c ? ' (' + c + ')' : '');
 }
 async function connect() {
   if (!mcp) mcp = await (window.claude && window.claude.use ? window.claude.use('mcp') : null);
   if (!mcp) throw { code: 'no_claude' };
-  if (server) return;
-  const found = (await mcp.listTools()).servers.find(s => (s.tools || []).some(t => t.name === TOOLS.search));
-  if (!found) throw { code: 'no_splice' };
-  if (found.authStatus === 'needs_reauth') throw { code: 'needs_reauth' };
-  server = found.server;
+  if (!server) server = 'Splice';        // the connector's name as Claude shows it
+}
+async function otherName() {          // the connector may be listed under a slightly different name
+  try {
+    const servers = (await mcp.listTools()).servers || [];
+    const found = servers.find(s => (s.tools || []).some(t => t.name === TOOLS.search)) || servers.find(s => /splice/i.test(s.server || ''));
+    return found && found.server !== server ? found.server : null;
+  } catch (e) { return null; }
 }
 async function run(next, append) {
   if (busy) return;
@@ -164,7 +167,13 @@ async function run(next, append) {
   status(append ? 'Loading more…' : 'Searching Splice…');
   try {
     await connect();
-    const res = await mcp.callTool(server, next.tool, next.input, { cache: false });
+    let res;
+    try { res = await mcp.callTool(server, next.tool, next.input, { cache: false }); }
+    catch (err) {
+      const alt = (err && (err.code === 'server_not_found' || err.code === 'server_not_connected')) ? await otherName() : null;
+      if (!alt) throw err;
+      server = alt; res = await mcp.callTool(server, next.tool, next.input, { cache: false });
+    }
     const text = textOf(res), p = parse(text);
     if (append && view) { view.results.push(...p.results); view.more = p.more; view.page = next.page; }
     else { if (view) trail.push(view); view = { ...next, results: p.results, more: p.more, total: p.total, raw: p.results.length ? '' : text }; }
