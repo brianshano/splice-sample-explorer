@@ -1,0 +1,244 @@
+<title>Splice Finder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Layout: one working column. Search form on top, a sticky "fits with" tray for picked sounds, then a dense result list. */
+:root{
+  --bg:#eef0e9;--panel:#fbfcf8;--panel2:#e3e6dc;--line:#cdd1c4;--fg:#1e2019;--mute:#5a5e54;
+  --acc:#e2c044;--onacc:#1e2019;--link:#2f666c;--pick:#2f666c;--onpick:#fbfcf8;--bad:#a3382b;
+  --display:"Space Grotesk","Inter",system-ui,sans-serif;--body:"Inter",system-ui,-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1e2019;--panel:#2a2d27;--panel2:#393e41;--line:#4d5354;--fg:#e3e0da;--mute:#a9aba1;
+  --acc:#e2c044;--onacc:#1e2019;--link:#8fc1c6;--pick:#7fb0b5;--onpick:#10201f;--bad:#f08a78;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1e2019;--panel:#2a2d27;--panel2:#393e41;--line:#4d5354;--fg:#e3e0da;--mute:#a9aba1;
+  --acc:#e2c044;--onacc:#1e2019;--link:#8fc1c6;--pick:#7fb0b5;--onpick:#10201f;--bad:#f08a78;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body)}
+.wrap{max-width:900px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+h1{font:700 30px/1.1 var(--display);letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1 span{color:var(--link)}
+.lede{color:var(--mute);margin:6px 0 0;max-width:62ch}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 12px;cursor:pointer;font-weight:500}
+button:hover{border-color:var(--fg)}
+button:disabled{opacity:.55;cursor:default}
+button.go{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
+button.on{background:var(--pick);border-color:var(--pick);color:var(--onpick)}
+input,select{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px 10px;min-width:0;width:100%}
+:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:.03em;text-transform:uppercase;min-width:0}
+form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.qrow{display:flex;gap:8px;flex-wrap:wrap}
+.qrow input{flex:1 1 260px;font-size:16px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.examples{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}
+.chip{background:var(--panel2);border:1px solid transparent;border-radius:99px;padding:3px 11px;font-size:13px;font-weight:500}
+.note{font-size:13px;color:var(--mute);margin:0}
+.note b{color:var(--fg)}
+#tray{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--pick);color:var(--onpick);border-radius:12px;padding:12px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#tray strong{font-family:var(--display)}
+#tray input{flex:1 1 200px;background:var(--panel);color:var(--fg);border-color:transparent}
+#tray button{border-color:transparent}
+#status{font-size:14px;color:var(--mute);min-height:21px}
+#status.err{color:var(--bad);font-weight:500}
+#crumb{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+#crumb h2{font:600 18px/1.2 var(--display);margin:0;min-width:0;overflow-wrap:anywhere}
+#list{display:flex;flex-direction:column;gap:8px}
+.r{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:start}
+.r.picked{border-color:var(--pick);box-shadow:inset 3px 0 0 var(--pick)}
+.r h3{font:600 15px/1.3 var(--mono);margin:0;overflow-wrap:anywhere}
+.r h3 small{color:var(--mute);font-weight:500;margin-right:6px}
+.facts{display:flex;gap:6px 14px;flex-wrap:wrap;font:500 13px var(--mono);font-variant-numeric:tabular-nums;margin-top:4px}
+.facts b{font-weight:500;color:var(--mute);margin-right:4px}
+.meta{font-size:13px;color:var(--mute);margin-top:4px;overflow-wrap:anywhere}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.acts a{display:inline-block;background:var(--acc);color:var(--onacc);border-radius:7px;padding:7px 12px;font-weight:600;text-decoration:none;white-space:nowrap}
+.acts a:hover{filter:brightness(1.06)}
+.acts button{font-size:13px;padding:7px 10px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;font:13px/1.5 var(--mono);margin:0}
+@media (max-width:560px){.r{grid-template-columns:1fr}.acts{justify-content:flex-start}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Splice <span>Finder</span></h1>
+    <p class="lede">Describe a sound and search the Splice catalogue through your own Splice connector. Pick results you like, then look for sounds that are similar or that fit with them in key.</p>
+  </header>
+
+  <form id="f" autocomplete="off">
+    <div class="qrow">
+      <input id="q" type="search" placeholder="Describe a sound: instrument, mood, tempo, key…" aria-label="Describe a sound">
+      <button class="go" id="go" type="submit">Search Splice</button>
+    </div>
+    <div class="filters">
+      <label>Type<select id="type"><option value="">Any</option><option value="loop">Loops</option><option value="oneshot">One-shots</option></select></label>
+      <label>BPM from<input id="bmin" type="number" min="30" max="300" inputmode="numeric"></label>
+      <label>BPM to<input id="bmax" type="number" min="30" max="300" inputmode="numeric"></label>
+      <label>Key<select id="key"><option value="">Any</option><option>C</option><option>C#</option><option>D</option><option>D#</option><option>E</option><option>F</option><option>F#</option><option>G</option><option>G#</option><option>A</option><option>A#</option><option>B</option></select></label>
+      <label>Scale<select id="scale"><option value="">Any</option><option value="major">Major</option><option value="minor">Minor</option></select></label>
+      <label>Sort<select id="sort"><option value="relevance">Best match</option><option value="popularity">Most used</option><option value="recency">Newest</option></select></label>
+    </div>
+    <div class="examples" id="examples">Try:</div>
+    <p class="note"><b>Listening happens on Splice.</b> This page can't play Splice's audio, so each result has a “Listen on Splice” link that opens the sound in a new tab. Searching is free; nothing here downloads a sound or spends credits.</p>
+  </form>
+
+  <div id="tray" hidden>
+    <strong id="traycount"></strong>
+    <input id="fitq" type="text" placeholder="Optional: what kind of sound? e.g. warm bass" aria-label="Kind of sound that should fit">
+    <button id="fit" type="button">Find sounds that fit</button>
+    <button id="clearpicks" type="button">Clear picks</button>
+  </div>
+
+  <div id="crumb" hidden><h2 id="heading"></h2><button id="back" type="button" hidden>← Back</button></div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <div id="list"></div>
+  <button id="more" type="button" hidden>More results</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const h = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const k in attrs || {}) { const v = attrs[k]; if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); return e; };
+const EXAMPLES = ['warm upright bass loop, jazzy hip hop, 90 bpm in A minor', 'dusty rhodes chords, lo-fi, 80 bpm', 'celtic harp one-shots', 'boom bap drum break with swing, no vocals'];
+const TOOLS = { search: 'describe_a_sound', similar: 'find_similar_sounds', fits: 'find_compatible_sounds' };
+
+let mcp = null, server = null, busy = false;
+const picks = new Map();          // asset uuid -> result
+const trail = [];                 // earlier views, for Back
+let view = null;                  // { title, tool, input, page, results, more }
+
+/* ---------- reading the connector's answer ---------- */
+function textOf(result) {
+  if (typeof result.payload === 'string') return result.payload;
+  const t = (result.content || []).filter(b => b && b.type === 'text' && typeof b.text === 'string').map(b => b.text).join('\n');
+  if (t) return t;
+  try { return JSON.stringify(result.payload ?? result.structuredContent ?? '', null, 1); } catch (e) { return ''; }
+}
+function parse(text) {             // the connector answers in a numbered, labelled text list
+  const out = [], blocks = text.split(/^###\s+/m).slice(1);
+  for (const b of blocks) {
+    const lines = b.split('\n').map(l => l.trim()).filter(Boolean), m = /^(\d+)\.\s*(.+)$/.exec(lines[0] || '');
+    if (!m) continue;
+    const r = { n: m[1], name: m[2], fields: [] };
+    for (const line of lines.slice(1)) {
+      if (/^(more results|next steps|##)/i.test(line)) break;
+      for (const part of line.split(' | ')) {
+        const kv = /^\*{0,2}([^:*]{1,40}):\*{0,2}\s*(.+)$/.exec(part.trim()); if (!kv) continue;
+        const key = kv[1].trim(), val = kv[2].trim(), k = key.toLowerCase();
+        if (k === 'bpm') r.bpm = val; else if (k === 'key') r.key = val; else if (k === 'duration') r.dur = val; else if (k === 'type') r.type = val;
+        else if (k === 'pack') r.pack = val; else if (k === 'tags') r.tags = val; else if (k === 'link') r.link = val; else if (k === 'asset uuid') r.id = val;
+        else r.fields.push([key, val]);
+      }
+    }
+    out.push(r);
+  }
+  const total = /Showing\s+\d+\s+of\s+([\d,]+)/i.exec(text);
+  return { results: out, total: total ? total[1] : '', more: /more results are available/i.test(text) };
+}
+const safeLink = u => { try { const x = new URL(u); return x.protocol === 'https:' && /(^|\.)splice\.com$/.test(x.hostname) ? x.href : null; } catch (e) { return null; } };
+
+/* ---------- talking to the connector ---------- */
+function explain(err) {
+  const c = err && err.code;
+  if (c === 'server_not_connected' || c === 'server_not_found' || c === 'no_splice') return 'The Splice connector isn’t connected to your Claude account. Add it under Settings › Connectors in Claude, then try again.';
+  if (c === 'needs_reauth') return 'Your Splice connection has expired. Reconnect Splice under Settings › Connectors in Claude, then try again.';
+  if (c === 'not_granted' || c === 'consent_required' || c === 'approval_required') return 'This page wasn’t given permission to use your Splice connector. Reload the page and allow it when asked.';
+  if (c === 'rate_limited') return 'Too many searches in a short time. Wait a moment and try again.';
+  if (c === 'cancelled') return 'Search cancelled.';
+  if (c === 'no_claude') return 'Searching only works when this page is open in Claude, where it can reach your Splice connector.';
+  return 'Splice didn’t answer that search' + (err && err.message ? ': ' + err.message : '.') + ' Try again, or reword it.';
+}
+async function connect() {
+  if (!mcp) mcp = await (window.claude && window.claude.use ? window.claude.use('mcp') : null);
+  if (!mcp) throw { code: 'no_claude' };
+  if (server) return;
+  const found = (await mcp.listTools()).servers.find(s => (s.tools || []).some(t => t.name === TOOLS.search));
+  if (!found) throw { code: 'no_splice' };
+  if (found.authStatus === 'needs_reauth') throw { code: 'needs_reauth' };
+  server = found.server;
+}
+async function run(next, append) {
+  if (busy) return;
+  busy = true; $('go').disabled = $('fit').disabled = $('more').disabled = true;
+  status(append ? 'Loading more…' : 'Searching Splice…');
+  try {
+    await connect();
+    const res = await mcp.callTool(server, next.tool, next.input, { cache: false });
+    const text = textOf(res), p = parse(text);
+    if (append && view) { view.results.push(...p.results); view.more = p.more; view.page = next.page; }
+    else { if (view) trail.push(view); view = { ...next, results: p.results, more: p.more, total: p.total, raw: p.results.length ? '' : text }; }
+    draw();
+  } catch (err) { status(explain(err), true); }
+  busy = false; $('go').disabled = $('fit').disabled = $('more').disabled = false;
+}
+
+/* ---------- the three searches ---------- */
+function searchInput(page) {
+  const i = { query: $('q').value.trim() };
+  if ($('type').value) i.type = $('type').value;
+  if ($('bmin').value) i.bpm_min = +$('bmin').value;
+  if ($('bmax').value) i.bpm_max = +$('bmax').value;
+  if ($('key').value) i.key = $('key').value;
+  if ($('scale').value) i.scale = $('scale').value;
+  if ($('sort').value !== 'relevance') i.sort = $('sort').value;
+  if (page > 1) i.page = page;
+  return i;
+}
+function doSearch() {
+  if (!$('q').value.trim()) { status('Describe the sound you’re after first.', true); $('q').focus(); return; }
+  run({ title: '“' + $('q').value.trim() + '”', tool: TOOLS.search, input: searchInput(1), page: 1, paged: true });
+}
+function doSimilar(r) { run({ title: 'Similar to ' + r.name, tool: TOOLS.similar, input: { asset_uuid: r.id } }); }
+function doFits() {
+  const input = { seed_asset_uuids: [...picks.keys()] }, q = $('fitq').value.trim();
+  if (q) input.query = q;
+  run({ title: (q ? q + ' that fits' : 'Sounds that fit') + ' with ' + picks.size + ' pick' + (picks.size > 1 ? 's' : ''), tool: TOOLS.fits, input });
+}
+
+/* ---------- drawing ---------- */
+function status(msg, bad) { const s = $('status'); s.textContent = msg || ''; s.className = bad ? 'err' : ''; }
+function drawTray() {
+  $('tray').hidden = !picks.size;
+  $('traycount').textContent = picks.size + ' picked';
+  $('fit').disabled = busy || !picks.size;
+}
+function card(r) {
+  const link = safeLink(r.link), picked = r.id && picks.has(r.id);
+  return h('article', { class: 'r' + (picked ? ' picked' : '') },
+    h('div', null,
+      h('h3', null, h('small', null, r.n + '.'), r.name),
+      h('div', { class: 'facts' },
+        r.bpm ? h('span', null, h('b', null, 'BPM'), r.bpm) : null, r.key ? h('span', null, h('b', null, 'Key'), r.key) : null,
+        r.dur ? h('span', null, h('b', null, 'Length'), r.dur) : null, r.type ? h('span', null, h('b', null, 'Type'), r.type) : null,
+        r.fields.map(([k, v]) => h('span', null, h('b', null, k), v))),
+      h('div', { class: 'meta' }, [r.pack, r.tags].filter(Boolean).join(' · '))),
+    h('div', { class: 'acts' },
+      link ? h('a', { href: link, target: '_blank', rel: 'noopener' }, 'Listen on Splice ↗') : null,
+      r.id ? h('button', { type: 'button', class: picked ? 'on' : '', 'aria-pressed': picked ? 'true' : 'false', title: 'Pick this sound, then find others that fit with it', onclick: () => { picked ? picks.delete(r.id) : picks.set(r.id, r); draw(); } }, picked ? 'Picked ✓' : 'Pick') : null,
+      r.id ? h('button', { type: 'button', title: 'Find sounds that sound like this one', onclick: () => doSimilar(r) }, 'Similar') : null));
+}
+function draw() {
+  drawTray();
+  const list = $('list'); list.textContent = '';
+  $('crumb').hidden = !view; $('back').hidden = !trail.length; $('more').hidden = !(view && view.paged && view.more);
+  if (!view) return;
+  $('heading').textContent = view.title;
+  if (!view.results.length) {
+    status(view.raw ? 'Splice answered, but not as a list of sounds. Here is what it said:' : 'No sounds matched. Try fewer filters or different words.', !view.raw);
+    if (view.raw) list.append(h('pre', null, view.raw));
+    return;
+  }
+  status(view.results.length + ' shown' + (view.total ? ' of ' + view.total + ' matches' : '') + '.');
+  list.append(...view.results.map(card));
+}
+
+/* ---------- wiring ---------- */
+for (const ex of EXAMPLES) $('examples').append(h('button', { type: 'button', class: 'chip', onclick: () => { $('q').value = ex; doSearch(); } }, ex));
+$('f').addEventListener('submit', e => { e.preventDefault(); doSearch(); });
+$('fit').addEventListener('click', doFits);
+$('clearpicks').addEventListener('click', () => { picks.clear(); draw(); });
+$('back').addEventListener('click', () => { if (trail.length) { view = trail.pop(); draw(); } });
+$('more').addEventListener('click', () => { if (view && view.paged) run({ ...view, input: { ...view.input, page: view.page + 1 }, page: view.page + 1 }, true); });
+if (!(window.claude && window.claude.use)) status('This page searches Splice through Claude. Open it in Claude, with the Splice connector connected, to use it.');
+</script>

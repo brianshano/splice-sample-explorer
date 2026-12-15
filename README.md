@@ -49,6 +49,10 @@ Tempo, key, pack and instrument tags are read from file and folder names, for ex
 | `L` | Labels and groups |
 | `/` | Search |
 
+## Searching Splice for sounds you don't own
+
+Sample Explorer only works with files already on your disk. To search the Splice catalogue, see [Splice Finder](claude/README.md): a separate page you publish privately inside Claude, which uses your own Splice connector. It needs a Claude account and Claude Code, not an API key.
+
 ## Optional: bake in an index
 
 `build.py` writes a copy of the page, `Sample Explorer.html`, into your Splice folder with the sample index built in:
