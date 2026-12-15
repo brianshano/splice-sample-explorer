@@ -30,14 +30,33 @@ header{display:flex;gap:12px;align-items:center;padding:8px 14px;border-bottom:1
 header h1{font-size:14px;margin:0;letter-spacing:.02em;white-space:nowrap}
 header h1 span{color:var(--acc)}
 header .sp{flex:1}
+@keyframes sx-pulse{0%{transform:scale(1);box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 75%,transparent)}
+  40%{transform:scale(1.07)}70%{transform:scale(1);box-shadow:0 0 0 14px transparent}100%{transform:scale(1);box-shadow:0 0 0 0 transparent}}
+button.attn{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:700;animation:sx-pulse 1.5s ease-out infinite}
+@media (prefers-reduced-motion:reduce){button.attn{animation:none}}
+@keyframes sx-new{0%{opacity:0;transform:translateY(-14px) scale(.96);box-shadow:0 0 0 0 transparent}
+  25%{opacity:1;transform:none;box-shadow:0 0 0 3px var(--acc),0 0 26px 6px color-mix(in srgb,var(--acc) 60%,transparent)}
+  100%{opacity:1;transform:none;box-shadow:0 0 0 0 transparent,0 0 0 0 transparent}}
+@keyframes sx-glow{0%{box-shadow:0 0 0 0 transparent}20%{box-shadow:0 0 0 2px var(--acc2),0 0 20px 4px color-mix(in srgb,var(--acc2) 55%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+.grp.isnew{animation:sx-new 1.8s ease-out both}
+.grp.glow{animation:sx-glow 1.2s ease-out both}
+.grp.leaving{transition:opacity .22s ease-in,transform .22s ease-in,height .28s ease-in .06s,margin .28s ease-in .06s,padding .28s ease-in .06s,border-width .28s ease-in .06s;
+  opacity:0;transform:translateX(26px) scale(.96);height:0!important;margin-top:0;padding-top:0;padding-bottom:0;border-width:0;overflow:hidden;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.grp.isnew,.grp.glow{animation:none}.grp.leaving{transition:none}}
 .okbtn{border-color:var(--acc2);color:var(--acc2)}.warnbtn{background:var(--bad);border-color:var(--bad);color:var(--bg);font-weight:600}
 .gi{display:flex;align-items:center;gap:4px;font-size:12px;padding:1px 0}
 .gi span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gi button{padding:0 5px;font-size:11px}.gi.gone span{color:var(--dim);font-style:italic}
 .gitems{margin:6px 0;border-top:1px solid var(--line);padding-top:5px}
-#themes{display:flex;gap:6px;align-items:center}
-#themes button{width:20px;height:20px;border-radius:50%;padding:0;border:2px solid var(--line2);flex:none}
-#themes button.sel{border-color:var(--text);box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--text)}
+#themewrap{position:relative}
+#themebtn{display:flex;align-items:center;gap:7px}
+.tsw{width:14px;height:14px;border-radius:50%;border:1px solid var(--line2);flex:none;display:inline-block}
+#themes{position:absolute;right:0;top:calc(100% + 6px);z-index:25;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:5px;min-width:180px;
+  box-shadow:0 10px 30px rgba(0,0,0,.5);display:grid;gap:1px}
+#themes[hidden]{display:none}
+#themes button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:none;border:0;padding:6px 9px;white-space:nowrap}
+#themes button:hover{background:var(--panel2)}
+#themes button.sel{background:var(--panel2);font-weight:600}
 header #q{max-width:420px}
 header small{color:var(--mute);white-space:nowrap}
 main{display:grid;grid-template-columns:248px minmax(0,1fr) 350px;min-height:0}
@@ -144,7 +163,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
   <small id="count"></small>
   <span class="sp"></span>
   <small id="built"></small>
-  <div id="themes" role="group" aria-label="Colour theme"></div>
+  <div id="themewrap"><button id="themebtn" aria-haspopup="true" aria-expanded="false" title="Colour theme"><span class="tsw" id="themesw"></span>Theme</button>
+    <div id="themes" role="menu" aria-label="Colour theme" hidden></div></div>
   <button id="open" title="Scan a Splice-style folder on this computer. Nothing is uploaded; the files stay on your disk.">Open folder…</button>
   <input id="openf" type="file" webkitdirectory multiple hidden>
   <button id="savefile" hidden>Save to folder…</button>
@@ -280,7 +300,8 @@ function setTheme(id) {
   for (const k in v) document.documentElement.style.setProperty('--' + k, v[k]);
   WAVE = v.wave;
   try { localStorage.setItem(THEME_KEY, id); } catch (e) {}
-  $$('#themes button').forEach(b => b.classList.toggle('sel', b.dataset.id === id));
+  $$('#themes button').forEach(b => { b.classList.toggle('sel', b.dataset.id === id); b.setAttribute('aria-checked', b.dataset.id === id); });
+  const sw = $('#themesw'); if (sw) sw.style.cssText = 'background:linear-gradient(135deg,' + v.bg + ' 0 50%,' + v.acc + ' 50% 100%)';
   $$('#list .r').forEach(r => { const s = byPath.get(r.dataset.p); if (s) drawWave($('canvas', r), s); });
 }
 
@@ -349,10 +370,29 @@ async function fileLoad() {
   } catch (e) {}                 // no file there yet
   await fileWrite();
 }
+async function presetsDir(h) {      // given the Splice folder, save inside its "presets" folder
+  if (h.name.toLowerCase() === 'presets') return h;
+  let isSplice = false; try { await h.getDirectoryHandle('sounds'); isSplice = true; } catch (e) {}
+  if (isSplice) { if (!io.src) io.src = h; return h.getDirectoryHandle('presets', { create: true }); }
+  try { return await h.getDirectoryHandle('presets'); } catch (e) { return h; }
+}
+const ASKED_KEY = 'spliceExplorer.askedSaveFolder';
+function offerSaveFolder() {        // first group saved: offer to keep groups in a file, once
+  if (fs.state !== 'off' || !window.showDirectoryPicker) return;
+  try { if (localStorage.getItem(ASKED_KEY)) return; localStorage.setItem(ASKED_KEY, '1'); } catch (e) { return; }
+  toast('Choose your Splice folder: groups will be saved in its “presets” folder');
+  fileConnect(false);
+}
 async function fileConnect(change) {
   try {
     if (fs.state === 'need' && fs.dir && !change) { if (await fs.dir.requestPermission({ mode: 'readwrite' }) !== 'granted') return; }
-    else { fs.dir = await window.showDirectoryPicker({ id: 'sx-data', mode: 'readwrite', startIn: 'documents' }); await idb('readwrite', s => s.put(fs.dir, 'dir')); }
+    else {
+      let h = null;
+      if (io.src && !change && await io.src.requestPermission({ mode: 'readwrite' }) === 'granted') h = io.src;   // Splice folder already connected for export
+      if (!h) h = await window.showDirectoryPicker({ id: 'sx-data', mode: 'readwrite', startIn: io.src || 'documents' });
+      fs.dir = await presetsDir(h);
+      await idb('readwrite', s => { s.put(fs.dir, 'dir'); s.put(h, 'root'); });
+    }
     fs.state = 'on'; await fileLoad();
     if (fs.state === 'on') toast('Groups, labels and favourites now save to ' + fs.dir.name + ' / ' + DATAFILE);
   } catch (e) { if (!e || e.name !== 'AbortError') toast('Could not use that folder'); }
@@ -363,6 +403,8 @@ async function fileInit() {
   try {
     const d = await idb('readonly', s => s.get('dir'));
     if (d) { fs.dir = d; fs.state = (await d.queryPermission({ mode: 'readwrite' })) === 'granted' ? 'on' : 'need'; if (fs.state === 'on') await fileLoad(); }
+    const root = await idb('readonly', s => s.get('root'));
+    if (root && !io.src && (await root.queryPermission({ mode: 'read' })) === 'granted') { try { await root.getDirectoryHandle('sounds'); io.src = root; } catch (e) {} }
   } catch (e) {}
   drawSaveBtn();
 }
@@ -371,15 +413,18 @@ function drawSaveBtn() {
   b.hidden = fs.state === 'unsupported'; b.className = fs.state === 'need' ? 'warnbtn' : fs.state === 'on' ? 'okbtn' : '';
   b.textContent = fs.state === 'on' ? '✓ Saving to ' + fs.dir.name + (fs.when ? ' · ' + fs.when : '') : fs.state === 'need' ? '⚠ Reconnect save folder' : 'Save to folder…';
   b.title = fs.state === 'on' ? 'Every change is written to ' + DATAFILE + ' in this folder. Click to choose a different folder.'
-    : fs.state === 'need' ? 'The browser needs your OK to keep writing the save file. Click to allow.' : 'Keep groups, labels and favourites in a file in a folder you choose, as well as in the browser.';
+    : fs.state === 'need' ? 'The browser needs your OK to keep writing the save file. Click to allow.' : 'Keep groups, labels and favourites in a file as well as in the browser. Choose your Splice folder and they are saved in its “presets” folder; any other folder works too.';
 }
 const allLabels = () => [...new Set(Object.values(U.labels).flat())].sort((a, b) => a.localeCompare(b));
 const groupsOf = p => U.groups.filter(g => g.items.includes(p));
 function newGroup(name, items) {
   const g = { id: 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), name: name || 'Group ' + (U.groups.length + 1),
     color: COLORS[U.groups.length % COLORS.length], notes: '', bpm: 0, items: items || [] };
-  U.groups.push(g); save(); return g;
+  U.groups.push(g); save(); mark(g, 'isnew'); return g;
 }
+const fx = {};                       // group id -> { cls, t }: which cards to animate, and since when
+function mark(g, cls) { fx[g.id] = { cls, t: performance.now() }; }
+const FXLEN = { isnew: 1800, glow: 1200 };
 
 /* ---------- filters ---------- */
 const F = { q: '', type: '', bmin: '', bmax: '', half: true, roots: new Set(), mode: '', rel: true, nokey: true,
@@ -634,7 +679,10 @@ function stackKeyNote() {
   const names = [...new Set(ks.map(keyLong))].join(', ');
   return clash.length ? h('span', { class: 'warn' }, 'Key clash: ' + [...new Set(clash)].join(', ')) : h('span', { class: 'ok' }, 'Keys fit: ' + names);
 }
+const SEEN_KEY = 'spliceExplorer.triedSurprise';
+let triedSurprise = false; try { triedSurprise = !!localStorage.getItem(SEEN_KEY); } catch (e) {}
 function surprise() {
+  if (!triedSurprise) { triedSurprise = true; try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {} }
   const pool = results.length > 20 ? results : S;
   const loops = pool.filter(s => s.t === 'loop' && s.b);
   const pitched = loops.filter(s => s.ki >= 0);
@@ -663,6 +711,7 @@ function saveStackAsGroup() {
   const g = newGroup('', stack.layers.map(L => L.s.p)); g.bpm = stack.bpm; save();
   drawGroups(); stack.layers.forEach(L => refresh(L.s)); showTab('groups');
   toast('Saved ' + g.items.length + ' samples as ' + g.name);
+  offerSaveFolder();
 }
 let stackReady = false;
 function saveStack() {           // the working stack survives a reload
@@ -687,11 +736,11 @@ function drawStack() {
   p.append(h('div', { class: 'transport' },
     h('button', { class: 'big' + (stack.playing ? ' on' : ' primary'), title: 'Play / stop stack (Shift+Space)', onclick: () => stack.playing ? stopStack() : playStack() }, stack.playing ? '■' : '▶'),
     h('div', { class: 'bpm' }, h('input', { type: 'number', min: 40, max: 240, value: stack.bpm, title: 'Stack tempo. Loops are time-stretched to it, pitch stays the same.', onchange: e => setBpm(e.target.value) }), h('span', { class: 'dim' }, 'bpm')),
-    h('div', { class: 'rowf' }, h('button', { title: 'Build a random stack that fits together, from the current list', onclick: surprise }, 'Surprise me'))));
+    h('div', { class: 'rowf' }, h('button', { class: !triedSurprise && S.length ? 'attn' : '', title: 'Build a random stack that fits together, from the current list', onclick: surprise }, 'Surprise me'))));
   p.append(h('div', { class: 'rowf', style: 'margin-top:8px' }, h('span', { class: 'dim' }, 'Vol'),
     h('input', { type: 'range', min: 0, max: 1, step: .01, value: stack.vol, oninput: e => { stack.vol = +e.target.value; applyGains(); } })));
   if (!stack.layers.length) {
-    p.append(h('div', { class: 'note' }, 'Play several samples together, in time. Drag rows here, or add them with + or Enter. Loops are stretched to the stack tempo; one-shots retrigger every bar.'));
+    p.append(h('div', { class: 'note' }, (!triedSurprise && S.length ? 'New here? Hit Surprise me to hear a random stack that fits together. ' : '') + 'Play several samples together, in time. Drag rows here, or add them with + or Enter. Loops are stretched to the stack tempo; one-shots retrigger every bar.'));
     return;
   }
   p.append(h('div', { class: 'note' }, stackKeyNote()));
@@ -773,14 +822,16 @@ function drawGroups() {
   const p = $('#pane-groups'); p.textContent = '';
   p.append(h('div', { class: 'rowf', style: 'flex-wrap:wrap' },
     stack.layers.length ? h('button', { class: 'primary', title: 'Save the samples currently in the stack as a new group', onclick: saveStackAsGroup }, 'Save stack as group (' + stack.layers.length + ')') : null,
-    h('button', { class: stack.layers.length ? '' : 'primary', title: 'Create a group with nothing in it yet', onclick: () => { newGroup(); drawGroups(); fillSelects(); } }, 'New empty group')));
+    h('button', { class: stack.layers.length ? '' : 'primary', title: 'Create a group with nothing in it yet', onclick: () => { newGroup(); drawGroups(); fillSelects(); offerSaveFolder(); } }, 'New empty group')));
   if (io.dest) p.append(h('div', { class: 'note' }, 'Exporting to “' + io.dest.name + '”. ', h('button', { class: 'ghost', onclick: () => { io.dest = null; drawGroups(); } }, 'Change folder')));
   else if (U.groups.length && !S.some(s => s.file) && window.showDirectoryPicker && !io.src) p.append(h('div', { class: 'note' }, 'Export to folder asks once for the folder this page is in (to read the samples), then for the destination, such as your Ableton User Library.'));
   if (!U.groups.length) p.append(h('div', { class: 'note' }, 'Drag rows onto a group, use the # button on any row, or save a stack as a group. Groups, labels and favourites are stored in this browser; use Export to back them up or move them.'));
   for (const g of U.groups) {
     const items = g.items.map(x => byPath.get(x)).filter(Boolean), gone = g.items.length - items.length;
     const dropItem = x => { snapshot(); g.items = g.items.filter(y => y !== x); save(); drawGroups(); const s = byPath.get(x); if (s) refresh(s); if (F.group === g.id) apply(); };
-    p.append(h('div', { class: 'grp' + (F.group === g.id ? ' sel' : ''), 'data-id': g.id },
+    const f = fx[g.id], age = f ? performance.now() - f.t : 0, live = f && age < FXLEN[f.cls];
+    if (f && !live) delete fx[g.id];
+    p.append(h('div', { class: 'grp' + (F.group === g.id ? ' sel' : '') + (live ? ' ' + f.cls : ''), 'data-id': g.id, style: live ? 'animation-delay:-' + Math.round(age) + 'ms' : null },
       h('div', { class: 'top' },
         h('button', { class: 'sw', style: 'background:' + g.color, title: 'Change colour', onclick: () => { g.color = COLORS[(COLORS.indexOf(g.color) + 1) % COLORS.length]; save(); drawGroups(); items.forEach(refresh); } }),
         h('input', { type: 'text', value: g.name, onchange: e => { g.name = e.target.value.trim() || g.name; save(); fillSelects(); } }),
@@ -796,9 +847,15 @@ function drawGroups() {
         h('button', { onclick: () => { clearStack(); if (g.bpm) stack.bpm = g.bpm; items.forEach(s => addLayer(s, true)); showTab('stack'); playStack(); } }, 'Play as stack'),
         h('button', { title: 'Copy this group’s samples into a folder named after it, for example inside your Ableton User Library', onclick: () => exportGroup(g) }, 'Export to folder'),
         h('button', { onclick: () => copy(items.map(absPath).join('\n'), items.length + ' file paths copied') }, 'Copy paths'),
-        h('button', { onclick: e => { const b = e.currentTarget; if (b.dataset.sure) { snapshot(); U.groups = U.groups.filter(x => x !== g); if (F.group === g.id) F.group = ''; save(); drawGroups(); fillSelects(); apply(); } else { b.dataset.sure = 1; b.textContent = 'Really delete?'; b.classList.add('on'); } } }, 'Delete'))));
+        h('button', { onclick: e => { const b = e.currentTarget; if (b.dataset.sure) {
+          snapshot(); U.groups = U.groups.filter(x => x !== g); if (F.group === g.id) F.group = ''; save();
+          const card = b.closest('.grp'), done = () => { drawGroups(); fillSelects(); apply(); };
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) { done(); return; }
+          card.style.height = card.offsetHeight + 'px'; card.offsetHeight; card.classList.add('leaving'); setTimeout(done, 380);
+        } else { b.dataset.sure = 1; b.textContent = 'Really delete?'; b.classList.add('on'); } } }, 'Delete'))));
   }
   drawBackups(p);
+  const fresh = $('.grp.isnew', p); if (fresh && fresh.scrollIntoView) fresh.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 function drawBackups(p) {
   let b = []; try { b = JSON.parse(localStorage.getItem(BACKUPS) || '[]'); } catch (e) {}
@@ -828,7 +885,7 @@ function showTab(t) { $$('.tabs button').forEach(b => b.classList.toggle('on', b
     e.preventDefault(); clear();
     const s = byPath.get(e.dataTransfer.getData('application/x-sample')); if (!s) return;
     const card = e.target.closest('.grp'), g = card && U.groups.find(x => x.id === card.dataset.id);
-    if (g) { if (g.items.includes(s.p)) toast('Already in ' + g.name); else { g.items.push(s.p); save(); refresh(s); drawGroups(); toast('Added to ' + g.name); } }
+    if (g) { if (g.items.includes(s.p)) toast('Already in ' + g.name); else { g.items.push(s.p); save(); mark(g, 'glow'); refresh(s); drawGroups(); toast('Added to ' + g.name); } }
     else { addLayer(s); showTab('stack'); }
   });
 })();
@@ -842,9 +899,9 @@ function openPop(s, anchor) {
   pop.append(h('h2', { style: 'margin-top:0' }, 'Labels'), inp,
     h('div', { class: 'chips', style: 'margin-top:6px' }, allLabels().map(l => h('span', { class: 'chip' + (mine().includes(l) ? ' on' : ''), onclick: () => setLab(l, !mine().includes(l)) }, l))),
     h('h2', null, 'Groups'),
-    U.groups.map(g => h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: g.items.includes(s.p), onchange: e => { if (e.target.checked) g.items.push(s.p); else g.items = g.items.filter(x => x !== s.p); save(); refresh(s); drawGroups(); } }),
+    ...U.groups.map(g => h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: g.items.includes(s.p), onchange: e => { if (e.target.checked) { g.items.push(s.p); mark(g, 'glow'); } else g.items = g.items.filter(x => x !== s.p); save(); refresh(s); drawGroups(); } }),
       h('span', { class: 'gd', style: 'background:' + g.color }), g.name)),
-    h('button', { style: 'margin-top:8px', onclick: () => { newGroup('', [s.p]); refresh(s); drawGroups(); fillSelects(); openPop(s, anchor); } }, '+ New group with this sample'));
+    h('button', { style: 'margin-top:8px', onclick: () => { newGroup('', [s.p]); refresh(s); drawGroups(); fillSelects(); openPop(s, anchor); offerSaveFolder(); } }, '+ New group with this sample'));
   pop.style.display = 'block';
   const r = (anchor && anchor.isConnected ? anchor : document.body).getBoundingClientRect();
   pop.style.left = Math.max(8, Math.min(innerWidth - 260, r.right - 250)) + 'px';
@@ -857,7 +914,7 @@ document.addEventListener('mousedown', e => { if (!e.target.closest('#pop') && !
 /* ---------- filter UI wiring ---------- */
 function fillSelects() {
   const packs = [...new Set(S.map(s => s.pk).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const fill = (id, first, opts, val) => { const e = $(id); e.textContent = ''; e.append(h('option', { value: '' }, first), opts.map(([v, t]) => h('option', { value: v }, t))); e.value = val; if (e.value !== val) e.value = ''; };
+  const fill = (id, first, opts, val) => { const e = $(id); e.textContent = ''; e.append(h('option', { value: '' }, first), ...opts.map(([v, t]) => h('option', { value: v }, t))); e.value = val; if (e.value !== val) e.value = ''; };
   fill('#fpack', 'All packs (' + packs.length + ')', packs.map(p => [p, p]), F.pack);
   fill('#flabel', 'Any label', allLabels().map(l => [l, l]), F.label);
   fill('#fgroup', 'Any group', U.groups.map(g => [g.id, g.name]), F.group);
@@ -1015,8 +1072,12 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'l' || e.key === 'L') { e.preventDefault(); const r = rowEl(s); if (r) openPop(s, $('.acts button:nth-child(3)', r)); }
 });
 
-for (const id in THEMES) $('#themes').append(h('button', { 'data-id': id, title: THEMES[id].name + ' theme', 'aria-label': THEMES[id].name + ' theme',
-  style: 'background:linear-gradient(135deg,' + THEMES[id].v.bg + ' 0 50%,' + THEMES[id].v.acc + ' 50% 100%)', onclick: () => setTheme(id) }));
+const swatch = id => 'background:linear-gradient(135deg,' + THEMES[id].v.bg + ' 0 50%,' + THEMES[id].v.acc + ' 50% 100%)';
+for (const id in THEMES) $('#themes').append(h('button', { 'data-id': id, role: 'menuitemradio', onclick: () => setTheme(id) }, h('span', { class: 'tsw', style: swatch(id) }), THEMES[id].name));
+const themeMenu = open => { $('#themes').hidden = !open; $('#themebtn').setAttribute('aria-expanded', open); };
+$('#themebtn').onclick = () => themeMenu($('#themes').hidden);
+document.addEventListener('mousedown', e => { if (!e.target.closest('#themewrap')) themeMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') themeMenu(false); });
 let savedTheme = DEFAULT_THEME; try { savedTheme = localStorage.getItem(THEME_KEY) || DEFAULT_THEME; } catch (e) {}
 setTheme(savedTheme);
 setLibrary(D ? D.samples : [], D ? 'Index built ' + D.built : 'No folder open');

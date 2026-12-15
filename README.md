@@ -1,5 +1,7 @@
 # Sample Explorer
 
+![Sample Explorer: browse, audition and layer a local Splice-style sample library in the browser](docs/preview.png)
+
 A single HTML file for exploring a local sample library laid out the way the Splice desktop app lays it out (`sounds/packs/<Pack>/...`). Browse, filter, audition, layer samples in time with each other, and collect the ones that work together.
 
 No install, no server, no account. Nothing is uploaded: the page reads the audio files in place on your disk.
@@ -25,7 +27,7 @@ Tempo, key, pack and instrument tags are read from file and folder names, for ex
 - **Organise** with favourites, your own labels, and named groups with a colour and notes. Save a stack as a group, play a group as a stack, or copy a group's file paths.
 - **Drag** rows onto the stack, or onto a group to add them to it.
 - **Export a group to a folder**, for example inside your Ableton User Library, so the samples show up in your DAW's browser as one set. Needs Chrome or Edge.
-- **Themes**: six colour themes, switched from the swatches in the header.
+- **Themes**: six colour themes, in the Theme menu in the header.
 
 ### Keyboard
 
@@ -52,7 +54,7 @@ That copy opens instantly with no folder prompt. On macOS it also uses the Splic
 
 ## Good to know
 
-- Favourites, labels and groups are stored in the browser. Click **Save to folder…** (Chrome or Edge) to also write every change to `sample-explorer-data.json` in a folder you choose; the page reloads from that file if the browser's storage is ever cleared. **Export** and **Import** move the same data between machines.
+- Favourites, labels and groups are stored in the browser. Click **Save to folder…** (Chrome or Edge), or accept the prompt the first time you save a group, to also write every change to `sample-explorer-data.json`. Choose your Splice folder and the file goes in its `presets` folder; any other folder works too. The page reloads from that file if the browser's storage is ever cleared. **Export** and **Import** move the same data between machines.
 - The Groups tab keeps a list of earlier saves you can restore.
 - Sync between layers is approximate (tens of milliseconds). It is meant for judging whether sounds fit, not as a replacement for a DAW.
 - Layers can change tempo without changing pitch, but cannot be transposed.
