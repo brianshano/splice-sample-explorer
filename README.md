@@ -16,6 +16,8 @@ Not affiliated with or endorsed by Splice.
 2. Click **Open folder…** and pick your Splice folder, the one that contains `sounds`. Any folder of audio files works.
 3. The browser may ask you to confirm reading the files in that folder.
 
+To install it as a desktop app, open the hosted page in Chrome or Edge and click **Install app** in the header (or the install icon in the address bar). Once installed it opens in its own window and works offline.
+
 Tempo, key, pack and instrument tags are read from file and folder names, for example `JH3_90_keys_loop_cold_Amin.wav` becomes 90 bpm, A minor, keys.
 
 ## What it does
@@ -42,6 +44,7 @@ Tempo, key, pack and instrument tags are read from file and folder names, for ex
 | `Shift`+`Space` | Play / stop the stack |
 | `Enter` | Add to stack |
 | `F` | Favourite |
+| `S` | Surprise me |
 | `M` | Find matches |
 | `L` | Labels and groups |
 | `/` | Search |

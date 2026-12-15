@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <title>Sample Explorer</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2a2d27">
+<meta name="description" content="Browse, audition and layer a local Splice-style sample library.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e2019'/%3E%3Cpath d='M12 20h26L28 44H12a3 3 0 0 1-3-3V23a3 3 0 0 1 3-3Z' fill='%23e2c044'/%3E%3Cpath d='M43 20h9a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3H33Z' fill='%237fb0b5'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{
   --bg:#1e2019;--panel:#2a2d27;--panel2:#393e41;--line:#474c4d;--line2:#5f6667;--text:#d3d0cb;--mute:#9a9c93;--dim:#6f736c;
@@ -172,6 +177,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
     <div id="themes" role="menu" aria-label="Colour theme" hidden></div></div>
   <button id="open" title="Scan a Splice-style folder on this computer. Nothing is uploaded; the files stay on your disk.">Open folder…</button>
   <input id="openf" type="file" webkitdirectory multiple hidden>
+  <button id="install" class="primary" hidden title="Install Sample Explorer as an app on this computer">Install app</button>
   <button id="savefile" hidden>Save to folder…</button>
   <button id="exp" title="Save favourites, labels and groups to a JSON file">Export</button>
   <button id="imp" title="Merge favourites, labels and groups from an exported JSON file">Import</button>
@@ -208,7 +214,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
       <kbd>↑</kbd> <kbd>↓</kbd> audition · <kbd>Space</kbd> play/stop<br>
       <kbd>Enter</kbd> add to stack · <kbd>F</kbd> favourite<br>
       <kbd>M</kbd> find matches · <kbd>L</kbd> label / group<br>
-      <kbd>Shift</kbd>+<kbd>Space</kbd> stack play/stop
+      <kbd>Shift</kbd>+<kbd>Space</kbd> stack play/stop<br>
+      <kbd>S</kbd> surprise me
     </div>
   </aside>
 
@@ -773,7 +780,7 @@ function drawStack() {
   p.append(h('div', { class: 'transport' },
     h('button', { class: 'big' + (stack.playing ? ' on' : ' primary'), title: 'Play / stop stack (Shift+Space)', onclick: () => stack.playing ? stopStack() : playStack() }, stack.playing ? '■' : '▶'),
     h('div', { class: 'bpm' }, h('input', { type: 'number', min: 40, max: 240, value: stack.bpm, title: 'Stack tempo. Loops are time-stretched to it, pitch stays the same.', onchange: e => setBpm(e.target.value) }), h('span', { class: 'dim' }, 'bpm')),
-    h('div', { class: 'rowf' }, h('button', { class: !triedSurprise && S.length ? 'attn' : '', title: 'Build a random stack that fits together', onclick: surprise }, 'Surprise me'))));
+    h('div', { class: 'rowf' }, h('button', { class: !triedSurprise && S.length ? 'attn' : '', title: 'Build a random stack that fits together (S)', onclick: surprise }, 'Surprise me'))));
   const styles = styleTags();
   if (styles.length) p.append(h('div', { class: 'rowf', style: 'margin-top:8px' }, h('span', { class: 'dim', style: 'white-space:nowrap' }, 'Surprise style'),
     h('select', { title: 'Limit Surprise me to samples with this tag', onchange: e => { stack.style = e.target.value; } },
@@ -781,7 +788,7 @@ function drawStack() {
   p.append(h('div', { class: 'rowf', style: 'margin-top:8px' }, h('span', { class: 'dim' }, 'Vol'),
     h('input', { type: 'range', min: 0, max: 1, step: .01, value: stack.vol, oninput: e => { stack.vol = +e.target.value; applyGains(); } })));
   if (!stack.layers.length) {
-    p.append(h('div', { class: 'note' }, (!triedSurprise && S.length ? 'New here? Hit Surprise me to hear a random stack that fits together. ' : '') + 'Play several samples together, in time. Drag rows here, or add them with + or Enter. Loops are stretched to the stack tempo; one-shots retrigger every bar.'));
+    p.append(h('div', { class: 'note' }, (!triedSurprise && S.length ? 'New here? Hit Surprise me (or press S) to hear a random stack that fits together. ' : '') + 'Play several samples together, in time. Drag rows here, or add them with + or Enter. Loops are stretched to the stack tempo; one-shots retrigger every bar.'));
     return;
   }
   p.append(h('div', { class: 'note' }, stackKeyNote()));
@@ -1116,6 +1123,7 @@ document.addEventListener('keydown', e => {
     select(results[n]); preview(results[n], 0);
   }
   else if (e.key === ' ') { e.preventDefault(); if (e.shiftKey) { stack.playing ? stopStack() : playStack(); } else if (s) toggle(s); else if (pv.s) stopPreview(); }
+  else if (e.key === 's' || e.key === 'S') { e.preventDefault(); showTab('stack'); surprise(); }
   else if (!s) return;
   else if (e.key === 'Enter') { e.preventDefault(); addLayer(s); }
   else if (e.key === 'f' || e.key === 'F') fav(s);
@@ -1132,6 +1140,13 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') themeMenu(fa
 let savedTheme = DEFAULT_THEME; try { savedTheme = localStorage.getItem(THEME_KEY) || DEFAULT_THEME; } catch (e) {}
 setTheme(savedTheme);
 setLibrary(D ? D.samples : [], D ? 'Index built ' + D.built : 'No folder open');
+/* ---------- installable app (hosted copy only) ---------- */
+const hosted = location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname);
+if (hosted && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+let installEvent = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; $('#install').hidden = false; });
+addEventListener('appinstalled', () => { installEvent = null; $('#install').hidden = true; toast('Installed. Find Sample Explorer in your apps.'); });
+$('#install').onclick = async () => { if (!installEvent) return; installEvent.prompt(); await installEvent.userChoice; installEvent = null; $('#install').hidden = true; };
 $('#savefile').onclick = () => fileConnect(fs.state === 'on');
 syncUI(); apply(); restoreStack(); drawGroups(); fileInit();
 </script>
