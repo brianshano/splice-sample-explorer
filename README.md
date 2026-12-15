@@ -1,4 +1,4 @@
-# Sample Explorer
+# Splice Sample Explorer
 
 ![Sample Explorer: browse, audition and layer a local Splice-style sample library in the browser](docs/preview.png)
 
