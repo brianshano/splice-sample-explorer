@@ -12,9 +12,15 @@ Not affiliated with or endorsed by Splice.
 
 ## Use it
 
-1. Open **https://brianshano.github.io/splice-sample-explorer/**, or download `index.html` and open it locally. Chrome is the browser it has been tested in.
-2. Click **Open folder…** and pick your Splice folder, the one that contains `sounds`. Any folder of audio files works.
-3. The browser may ask you to confirm reading the files in that folder.
+1. Open **https://brianshano.github.io/splice-sample-explorer/** in Chrome or Edge.
+2. Click **Choose folder…** and pick your Splice folder, the one that contains `sounds`. Any folder of audio files works.
+3. Click a sample to hear it, press **+** to add it to the stack, or press **Surprise me** for an instant starting point.
+
+Not sure where your Splice folder is? In the Splice desktop app, open Preferences (the icon at the top right) and click **Go to folder**.
+
+The list appears first and waveforms fill in behind it. The page remembers the folder, so next time your library opens by itself, including anything you have downloaded since. Chrome may ask you to allow access again: choose **Allow on every visit** to stop it asking.
+
+Other browsers can open a folder too, but you have to choose it on each visit.
 
 To install it as a desktop app, open the hosted page in Chrome or Edge and click **Install app** in the header (or the install icon in the address bar). Once installed it opens in its own window and works offline.
 
@@ -55,7 +61,9 @@ Tempo, key, pack and instrument tags are read from file and folder names, for ex
 
 Sample Explorer only works with files already on your disk. To explore the Splice catalogue, see [Splice Finder](claude/README.md): a separate, experimental page you publish privately inside Claude, which uses your own Splice connector. It needs a Claude account and Claude Code, not an API key.
 
-## Optional: bake in an index
+## Advanced: bake in an index
+
+Most people do not need this. It is for using Splice's own tempo, key and tag data instead of what file names give.
 
 `build.py` writes a copy of the page, `Sample Explorer.html`, into your Splice folder with the sample index built in:
 
@@ -63,9 +71,9 @@ Sample Explorer only works with files already on your disk. To explore the Splic
 python3 build.py ~/Splice
 ```
 
-That copy opens instantly with no folder prompt. On macOS it also uses the Splice desktop app's own local database (opened read-only) for BPM, key, type and tags, which are richer than what file names give. Re-run it after downloading new samples. It needs Python 3 and nothing else.
+Run that in a terminal from a copy of this repository, with the path to your own Splice folder. The copy it writes is complete in itself: open it from your Splice folder, with no folder prompt. On macOS it uses the Splice desktop app's own local database (opened read-only) for BPM, key, type and tags. Re-run it after downloading new samples. It needs Python 3 and nothing else.
 
-## Optional: turn groups into MP3s in bulk
+## Advanced: turn groups into MP3s in bulk
 
 Each group has a **Mixdown MP3** button in the page. To render every group at once, `mixdown.py` does the same from the command line: it renders each saved group to an MP3 of about 45 seconds, mixed the way the page plays it (loops stretched to the group's tempo and repeated). Handy for sending ideas to a collaborator.
 
